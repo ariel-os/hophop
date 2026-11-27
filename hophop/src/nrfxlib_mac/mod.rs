@@ -347,49 +347,49 @@ impl DectMac {
     ) -> Result<(), MacError> {
         // FIXME all parameters
         let mut association_config = dect_mac::association_config {
-        // as used in samples/dect/dect_shell/prj.conf, for example
-        max_num_neighbours: 50,
-        // documented as not supported
-        max_num_ft_neighbours: 0,
-        neighbor_info_triggers:
-            dect_mac::association_config_neighbor_info_triggers {
-                inactivity_timer: super::ni6w::INACTIVITY_MS,
-            },
-        default_tx_flow_config:
-            // AIU those are for the 2 signalling flows and the 4 user flows
-            [
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 0,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 0,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 3,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 4,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 5,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            dect_mac::association_config__bindgen_ty_2 {
-                priority: 6,
-                dlc_service_type: dect_dlc::service_type_values::_3,
-                dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
-            },
-            ],
-    };
+            // as used in samples/dect/dect_shell/prj.conf, for example
+            max_num_neighbours: 50,
+            // documented as not supported
+            max_num_ft_neighbours: 0,
+            neighbor_info_triggers:
+                dect_mac::association_config_neighbor_info_triggers {
+                    inactivity_timer: super::ni6w::INACTIVITY_MS,
+                },
+            default_tx_flow_config:
+                // AIU those are for the 2 signalling flows and the 4 user flows
+                [
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 0,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 0,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 3,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 4,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 5,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                dect_mac::association_config__bindgen_ty_2 {
+                    priority: 6,
+                    dlc_service_type: dect_dlc::service_type_values::_3,
+                    dlc_sdu_lifetime: dect_dlc::sdu_lifetime_values::_8_S,
+                },
+                ],
+        };
 
         // TX power and RACH seem to be mandatory
         let mut config_flags = dect_mac::cluster_config_flags {
@@ -401,46 +401,46 @@ impl DectMac {
 
         // FIXME all parameters
         let mut cluster_config = dect_mac::cluster_config {
-        // flags
-        __bindgen_anon_1: dect_mac::cluster_config___bindgen_anon_1 { flags: config_flags },
-        // don't be fooled: that's a nibble value as output by dect_utils_lib_dbm_to_phy_tx_power
-        // (undocumented, but clear from dect_shell code) -- just so happens that the value 10
-        // (0x0a) happens to also encode for 10dBm
-        beacon_tx_power: 10,
-        // not sure, but there are limited sets of allowed values
-        count_to_trigger: dect_mac::count_to_trigger_values::_2,
-        relative_quality: 0,
-        min_quality: 0,
-        // see beacon_tx_power
-        cluster_max_tx_power: 10,
-        cluster_beacon_period: dect_mac::cluster_beacon_period_values::_500_MS,
-        cluster_channel: channel.into(),
-        network_id: 0x87654321,
-        rach_configuration: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config {
-            // probably disregarded due to bit mask
-            policy: dect_mac::rach_config_policy_values::FILL,
-            common: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_common_config {
-                response_window_length: 8,
-                max_transmission_length: 8,
-                cw_min_sig: 2,
-                cw_max_sig: 7,
+            // flags
+            __bindgen_anon_1: dect_mac::cluster_config___bindgen_anon_1 { flags: config_flags },
+            // don't be fooled: that's a nibble value as output by dect_utils_lib_dbm_to_phy_tx_power
+            // (undocumented, but clear from dect_shell code) -- just so happens that the value 10
+            // (0x0a) happens to also encode for 10dBm
+            beacon_tx_power: 10,
+            // not sure, but there are limited sets of allowed values
+            count_to_trigger: dect_mac::count_to_trigger_values::_2,
+            relative_quality: 0,
+            min_quality: 0,
+            // see beacon_tx_power
+            cluster_max_tx_power: 10,
+            cluster_beacon_period: dect_mac::cluster_beacon_period_values::_500_MS,
+            cluster_channel: channel.into(),
+            network_id: 0x87654321,
+            rach_configuration: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config {
+                // probably disregarded due to bit mask
+                policy: dect_mac::rach_config_policy_values::FILL,
+                common: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_common_config {
+                    response_window_length: 8,
+                    max_transmission_length: 8,
+                    cw_min_sig: 2,
+                    cw_max_sig: 7,
+                },
+                config: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config {
+                    fill:  dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config_nrf_modem_dect_mac_rach_config_fill {
+                        percentage: 100,
+                    },
+                    // probably not used because policy is set to FILL
+                    periodic: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config_nrf_modem_dect_mac_rach_config_periodic {
+                        period: 0,
+                        length: 0,
+                    },
+                }
             },
-            config: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config {
-                fill:  dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config_nrf_modem_dect_mac_rach_config_fill {
-                    percentage: 100,
-                },
-                // probably not used because policy is set to FILL
-                periodic: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config_nrf_modem_dect_mac_rach_config_nrf_modem_dect_mac_rach_config_periodic {
-                    period: 0,
-                    length: 0,
-                },
-            }
-        },
-        triggers: dect_mac::cluster_config_cluster_info_triggers {
-            busy_threshold: 20,
-        },
-        ipv6_config: (&our_network).into(),
-    };
+            triggers: dect_mac::cluster_config_cluster_info_triggers {
+                busy_threshold: 20,
+            },
+            ipv6_config: (&our_network).into(),
+        };
 
         let mut params = dect_mac::cluster_configure_params {
             // FIXME all parameters
