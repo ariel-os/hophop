@@ -26,3 +26,11 @@ pub mod mac_pdu;
 /// passed into the constructor of a 6-bit long field's value.
 #[derive(Debug)]
 pub struct ExcessiveBitsSet;
+
+/// Error used in fallible access when a values is used that is reserved in the documented version
+/// of the ETSI TS.
+///
+/// These are usually not construction-time errors, because the user may know of newer values than
+/// the library.
+#[derive(Debug)]
+pub struct ReservedValue;

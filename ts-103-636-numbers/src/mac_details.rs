@@ -2,6 +2,93 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Various bitfield constants in subsections of Section 6.4 of ETSI TS 103 636-4 V2.1.1
 
+/// Values of Cluster Beacon period as used in the Network Beacon Message IE of 6.4.2.2, Cluster
+/// Beacon Messages (6.4.2.3), Association Request IEs (6.4.2.4), and Neighbouring IEs (6.4.3.6).
+///
+/// The value is technically 4 bit; it is a type invariant (under penalty of panics) that the
+/// inner value only has the lowest 4 bits set.
+#[derive(Copy, Clone, PartialEq, Eq)]
+pub struct ClusterBeaconPeriod(u8);
+
+impl ClusterBeaconPeriod {
+    /// Constructs a new cluster beacon period with a value from the wire.
+    ///
+    /// # Panics
+    ///
+    /// … if any bit of the high nibble is set.
+    #[must_use]
+    pub const fn new(value: u8) -> Self {
+        assert!(value >> 4 == 0, "bits outside the size are set");
+        Self(value)
+    }
+
+    /// Duration of the beacon interval in milliseconds
+    ///
+    /// # Errors
+    ///
+    /// … are produced for reserved values.
+    pub const fn as_ms(self) -> Result<u32, super::ReservedValue> {
+        Ok(match self.0 {
+            0 => 10,
+            1 => 50,
+            2 => 100,
+            3 => 500,
+            4 => 1000,
+            5 => 1500,
+            6 => 2000,
+            7 => 4000,
+            8 => 8000,
+            9 => 16000,
+            10 => 32000,
+            // also for the values >16: we may panic, we don't have to.
+            _ => return Err(super::ReservedValue),
+        })
+    }
+
+    // Coded values
+    pub const _10MS: Self = Self(0);
+    pub const _50MS: Self = Self(1);
+    pub const _100MS: Self = Self(2);
+    pub const _500MS: Self = Self(3);
+    pub const _1000MS: Self = Self(4);
+    pub const _1S: Self = Self(4);
+    pub const _1500MS: Self = Self(5);
+    pub const _2S: Self = Self(6);
+    pub const _4S: Self = Self(7);
+    pub const _8S: Self = Self(8);
+    pub const _16S: Self = Self(9);
+    pub const _32S: Self = Self(10);
+}
+
+impl TryFrom<u8> for ClusterBeaconPeriod {
+    type Error = super::ExcessiveBitsSet;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        if value & !0x0f == 0 {
+            Ok(Self(value))
+        } else {
+            Err(super::ExcessiveBitsSet)
+        }
+    }
+}
+
+impl From<ClusterBeaconPeriod> for u8 {
+    fn from(value: ClusterBeaconPeriod) -> Self {
+        value.0
+    }
+}
+
+#[cfg(feature = "defmt")]
+impl defmt::Format for ClusterBeaconPeriod {
+    fn format(&self, fmt: defmt::Formatter) {
+        if let Ok(ms) = self.as_ms() {
+            defmt::write!(fmt, "{=u32}ms", ms);
+        } else {
+            defmt::write!(fmt, "reserved ({})", self.0);
+        }
+    }
+}
+
 /// Fields of the Association Relase Message IE of 6.4.2.6 of ETSI TS 103 636-4 V2.1.1
 pub mod release_message {
     /// The "Release Cause" field.
