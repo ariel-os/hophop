@@ -11,6 +11,7 @@ mod shared_queues;
 use nrf_modem::ErrorSource;
 use nrfxlib_sys_pretty::{dect_control, dect_dlc, dect_mac};
 
+use ts_103_636_numbers::mac_details::ClusterBeaconPeriod;
 use ts_103_636_utils::identifiers::{AbsoluteChannel, LongRdId, NetworkId32, ShortRdId};
 
 use error::MacError;
@@ -344,6 +345,7 @@ impl DectMac {
         &mut self,
         channel: AbsoluteChannel,
         our_network: Ipv6Config,
+        cluster_beacon_period: ClusterBeaconPeriod,
     ) -> Result<(), MacError> {
         // FIXME all parameters
         let mut association_config = dect_mac::association_config {
@@ -399,6 +401,22 @@ impl DectMac {
         config_flags.set_has_max_tx_power(1);
         config_flags.set_has_rach_config(1);
 
+        // Technically they are constants that could have any value, but we'll forego having a full
+        // match, assume that Nordic uses the only sensible values, and verify the corner cases.
+        const {
+            assert!(matches!(
+                ClusterBeaconPeriod::new(dect_mac::cluster_beacon_period_values::_10_MS),
+                ClusterBeaconPeriod::_10MS
+            ))
+        };
+        const {
+            assert!(matches!(
+                ClusterBeaconPeriod::new(dect_mac::cluster_beacon_period_values::_32000_MS),
+                ClusterBeaconPeriod::_32S
+            ))
+        };
+        let cluster_beacon_period = u8::from(cluster_beacon_period);
+
         // FIXME all parameters
         let mut cluster_config = dect_mac::cluster_config {
             // flags
@@ -413,7 +431,7 @@ impl DectMac {
             min_quality: 0,
             // see beacon_tx_power
             cluster_max_tx_power: 10,
-            cluster_beacon_period: dect_mac::cluster_beacon_period_values::_500_MS,
+            cluster_beacon_period,
             cluster_channel: channel.into(),
             network_id: 0x87654321,
             rach_configuration: dect_mac::cluster_config_nrf_modem_dect_mac_cluster_rach_config {

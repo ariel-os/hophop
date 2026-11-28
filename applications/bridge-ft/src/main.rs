@@ -7,6 +7,7 @@
 
 use ariel_os::log::{debug, info, warn};
 
+use ts_103_636_numbers::mac_details::ClusterBeaconPeriod;
 use ts_103_636_utils::identifiers::{AbsoluteChannel, LongRdId};
 
 use hophop::nrfxlib_mac::{DectMac, Ipv6Config};
@@ -99,7 +100,9 @@ async fn main() {
     let our_network = Ipv6Config::LinkLocal;
     info!("Continuing with channel {}", channel);
 
-    dect.cluster_configure(channel, our_network).await.unwrap();
+    dect.cluster_configure(channel, our_network, ClusterBeaconPeriod::_100MS)
+        .await
+        .unwrap();
     info!("Running cluster.");
 
     info!(
