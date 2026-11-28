@@ -31,7 +31,7 @@ async fn main() {
     info!("Our Long RD ID is {:?}", our_long_id);
 
     let config = hophop::association::PtConfiguration {
-        power_save: true,
+        power_save: false,
         networks: heapless::vec::Vec::from_slice(&[
             // The network pre-configured with Nordic DECT shell
             hophop::association::CandidateNetwork {
