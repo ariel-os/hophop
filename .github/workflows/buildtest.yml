@@ -112,9 +112,12 @@ jobs:
         fail: true
         # Ignoring several URIs because the hosts don't react sensibly when
         # detecting a bot request.
+        #
+        # wikimedia can likely be restored in a few days, now that caching is active.
         args: >-
           --cache
           --verbose --no-progress
           --exclude '^https://(www|docs|devzone)\.nordicsemi\.com/'
           --exclude '^https://www\.raspberrypi\.com/'
+          --exclude '^https://upload\.wikimedia\.org/'
           '.'
