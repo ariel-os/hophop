@@ -7,10 +7,13 @@
 
 use ariel_os::log::{debug, info, warn};
 
+use ts_103_636_numbers::mac_details::ClusterBeaconPeriod;
 use ts_103_636_utils::identifiers::{AbsoluteChannel, LongRdId};
 
 use hophop::nrfxlib_mac::{DectMac, Ipv6Config};
 use nrfxlib_sys_pretty::{dect_control, dect_mac};
+
+use xarxa::Pool as _;
 
 static ASSOCIATIONS: hophop::peers::AtomicPresence<20> = hophop::peers::AtomicPresence::new();
 
@@ -97,7 +100,9 @@ async fn main() {
     let our_network = Ipv6Config::LinkLocal;
     info!("Continuing with channel {}", channel);
 
-    dect.cluster_configure(channel, our_network).await.unwrap();
+    dect.cluster_configure(channel, our_network, ClusterBeaconPeriod::_100MS)
+        .await
+        .unwrap();
     info!("Running cluster.");
 
     info!(
@@ -107,75 +112,47 @@ async fn main() {
 
     ariel_os::asynch::spawner().spawn(coap_task(&ASSOCIATIONS).unwrap());
 
-    // A very stupid ad-hoc buffer pool that works for sending around &'static mut items.
-    //
-    // (Doing heapless ObjectBlock or BoxBlock would not quite work because we really need to send
-    // &'static mut, which is a shortcoming of the current SLIPMUX2IP mechanism, and also,
-    // initializing it from ConstStaticCell has Send bound trouble).
-    const EMPTY_BLOCK: ariel_os::coap::SingleBuffer = ariel_os::coap::SingleBuffer::new();
-    static BUFFERS: static_cell::ConstStaticCell<[ariel_os::coap::SingleBuffer; 8]> =
-        static_cell::ConstStaticCell::new([EMPTY_BLOCK; 8]);
-    let buffers: &mut [_; 8] = BUFFERS.take();
-    let buffer_pointers: [&mut _; 8] = buffers.each_mut();
-    // Initially just all our owned buffers, but we gladly also take up other parties' buffers.
-    // As long as they are stored in here, they are to be empty.
-    let mut buffer_pool = heapless::Vec::<_, 8>::from(buffer_pointers);
-
     #[derive(PartialEq, Eq, defmt::Format, Debug)]
     enum Source {
         Radio(LongRdId),
         Slipmux,
     }
 
+    let buffer_pool = &ariel_os::coap::SLIPMUX_POOL;
+
     loop {
         // Very quick and very dirty non-border router -- if a peer doesn't address something in
         // such a way that DLC can forward it, we have to
         let (source, buffer) = match embassy_futures::select::select(
             dlc_rx.dlc_data_rx(),
-            ariel_os::coap::SLIPMUX2IP.wait(),
+            ariel_os::coap::SLIPMUX2IP.receive(),
         )
         .await
         {
             embassy_futures::select::Either::First(rx) => {
                 let data = rx.data();
 
-                let buffer = if let Some(buffer) = buffer_pool.pop() {
-                    if let Ok(_) = buffer.extend_from_slice(data) {
-                        buffer
-                    } else {
-                        warn!("Not forwarding packet through SLIPMUX: packet too big");
-                        // This goes away once we just use xarxa pools everywhere
-                        buffer_pool.push(buffer).unwrap();
-                        continue;
-                    }
-                } else {
+                if data.len() > buffer_pool.buf_capacity() {
+                    // This goes away once we just use xarxa pools everywhere
+                    warn!("Not forwarding packet through SLIPMUX: packet too big");
+                    continue;
+                }
+                let Some(mut buffer) = buffer_pool.alloc() else {
                     warn!("Not forwarding packet through SLIPMUX: buffer not available");
                     continue;
                 };
 
+                buffer.set_len(data.len());
+                buffer.copy_from_slice(data);
+
                 (Source::Radio(rx.sender()), buffer)
             }
-            embassy_futures::select::Either::Second(inbuf) => {
-                if inbuf.is_empty() {
-                    buffer_pool
-                        .push(inbuf)
-                        .expect("why else would slip send us one");
-                    continue;
-                }
-                (Source::Slipmux, inbuf)
-            }
+            embassy_futures::select::Either::Second(inbuf) => (Source::Slipmux, inbuf),
         };
-
-        let buffer = core::mem::DropGuard::new(buffer, |buffer| {
-            buffer.clear();
-            if let Err(overflown) = buffer_pool.push(buffer) {
-                ariel_os::coap::IP2SLIPMUX.signal(overflown);
-            }
-        });
 
         // Dissect IP, and decrement hop limit early (before we forget)
 
-        if *buffer == &hophop::ni6w::KEEPALIVE_MESSAGE {
+        if *buffer == hophop::ni6w::KEEPALIVE_MESSAGE {
             debug!("Received keepalive message from {:?}", source);
             continue;
         }
@@ -217,13 +194,7 @@ async fn main() {
                     continue;
                 }
 
-                // FIXME: Blocking is not sensible here, but is what we currently have in terms of
-                // APIs.
-                match dlc_tx.dlc_data_tx(1, peer, &buffer).await {
-                    Ok(()) => debug!("Multicast packet forwarded successfully."),
-                    // This will likely cause a release
-                    Err(e) => warn!("Unhandled error forwarding multicast packet: {:?}", e),
-                }
+                dlc_tx.dlc_data_tx_openloop(1, peer, &buffer);
             }
         } else {
             let mac_dest = our_network.matches_and_extract(&our_long_id, &dest_addr);
@@ -231,16 +202,10 @@ async fn main() {
             if let Some(dest) = mac_dest
                 && dest != our_long_id
             {
-                match dlc_tx.dlc_data_tx(1, dest, &buffer).await {
-                    Ok(()) => debug!("Packet forwarded successfully to {:?}", dest,),
-                    Err(e) if e.is_rd_not_found() => {
-                        warn!(
-                            "Failed to forward packet to {:?}; FIXME: Send ICMP (likely type 1 Destination Unreachable, Code 3 Address Unreachable), possibly with rate limiting",
-                            dest
-                        );
-                    }
-                    Err(e) => warn!("Unhandled error forwarding packet to {:?}: {:?}", dest, e),
-                }
+                // FIXME: Check if the recipient is not in the recipient list, and either send
+                // blockingly (because the error will come back shortly), or just send and ICMP
+                // error already.
+                dlc_tx.dlc_data_tx_openloop(1, dest, &buffer);
             } else {
                 if source == Source::Slipmux {
                     warn!(
@@ -254,11 +219,11 @@ async fn main() {
         }
 
         if send_to_slipmux {
-            let buffer = core::mem::DropGuard::dismiss(buffer);
-
             // Note that we're *not* implementing promisc mode here: Linux on tun appears to
             // just return link-local packets.
-            ariel_os::coap::IP2SLIPMUX.signal(buffer);
+            if ariel_os::coap::IP2SLIPMUX.try_send(buffer).is_err() {
+                warn!("Dropping packet: Queue of IP2SLIPMUX overflew.");
+            }
         }
     }
 }

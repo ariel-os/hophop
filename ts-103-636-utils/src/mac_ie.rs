@@ -392,8 +392,8 @@ impl<'a> ClusterBeacon<'a> {
     }
 
     #[must_use]
-    pub fn cluster_beacon_period(&self) -> u8 {
-        self.0[2] & 0x0f
+    pub fn cluster_beacon_period(&self) -> numbers::mac_details::ClusterBeaconPeriod {
+        numbers::mac_details::ClusterBeaconPeriod::new(self.0[2] & 0x0f)
     }
 
     #[must_use]
@@ -470,7 +470,7 @@ impl defmt::Format for ClusterBeacon<'_> {
     fn format(&self, fmt: defmt::Formatter) {
         defmt::write!(
             fmt,
-            "SFN 0x{=u8:02x}, {}, net period {=u8}, cluster period {=u8}, count to trigger {=u8}, quality rel {=u8} min {=u8}",
+            "SFN 0x{=u8:02x}, {}, net period {=u8}, cluster period {}, count to trigger {=u8}, quality rel {=u8} min {=u8}",
             self.sfn(),
             self.power_const(),
             self.network_beacon_period(),

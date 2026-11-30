@@ -9,7 +9,9 @@ use ariel_os::log::{info, warn};
 
 use ts_103_636_utils::identifiers::{AbsoluteChannel, NetworkId32};
 
-use ariel_os::coap::{self, IP2SLIPMUX, SLIPMUX2IP};
+use ariel_os::coap::{self, IP2SLIPMUX};
+
+use xarxa::Pool as _;
 
 #[derive(minicbor::Decode, minicbor::Encode, Copy, Clone, defmt::Format, Debug)]
 #[cbor(map)]
@@ -52,14 +54,6 @@ async fn main() {
         network_id: const { Some(NetworkId32::new(0x87654321).unwrap()) },
     }));
 
-    // Buffer through which we send data to slipmux
-    use static_cell::ConstStaticCell;
-    static BUFFER: ConstStaticCell<ariel_os::coap::SingleBuffer> =
-        ConstStaticCell::new(ariel_os::coap::SingleBuffer::new());
-    // Just so that it's in there and we can do the regular thing of "take it back, write to it,
-    // put it in again" in the loop.
-    IP2SLIPMUX.signal(BUFFER.take());
-
     embassy_futures::join::join(sniff(dect, &config), coap(&config)).await;
 }
 
@@ -89,14 +83,14 @@ async fn sniff(mut dect: hophop::nrfxlib_phy::DectPhy, config: &ConfigStore) {
                     // we don't block for this, making RSSI reports kind of lower priority
                     if let Some(buffer) = SLIPMUX2IP.try_take() {
                         buffer.extend_from_slice(&[0x60, 0x00, 0x00]);
-                        IP2SLIPMUX.signal(buffer);
+                        IP2SLIPMUX.send(buffer).await;
                     }
                 } else {
                     warn!("RSSI pool overflow");
                 }
             },
             async |receive| match receive {
-                Ok(recv) => send(recv.pcc(), recv.pdc().unwrap_or(&[])).await.unwrap(),
+                Ok(recv) => send(recv.pcc(), recv.pdc().unwrap_or(&[])).await,
                 Err(pcc_error) => warn!("Can not express PCC error for Wireshark"),
             },
         )
@@ -116,42 +110,42 @@ async fn coap(config: &ConfigStore) {
     coap::coap_run(handler).await;
 }
 
-async fn send(pcc: &[u8], pdc: &[u8]) -> Result<(), heapless::CapacityError> {
-    // If this actually awaits, we might miss a transmission
-    let buffer = SLIPMUX2IP.wait().await;
+async fn send(pcc: &[u8], pdc: &[u8]) {
+    let Some(mut buffer) = coap::SLIPMUX_POOL.alloc() else {
+        warn!("Dropping packet for lack of free buffers.");
+        return;
+    };
 
-    buffer.clear();
+    let length_inside_udp: u16 = 10 + u16::try_from(pdc.len()).unwrap();
+    let udp_length = 8 + length_inside_udp;
+    let ip_length = 4 + 4 + 2 * 16 + udp_length;
 
-    let length: u16 = 10 + u16::try_from(pdc.len()).unwrap();
+    buffer.set_len(ip_length.into());
 
     // Building a packet out from raw here, because through Jelly it's easy to get it
     // into a Linux tun interface on which we can sniff.
-    buffer.extend_from_slice(&[0x60, 0x00, 0x00, 0x00])?;
+    buffer[0..4].copy_from_slice(&[0x60, 0x00, 0x00, 0x00]);
     // payload length
-    buffer.extend_from_slice(&(length + 8).to_be_bytes())?;
+    buffer[4..6].copy_from_slice(&udp_length.to_be_bytes());
     // next header: UDP; hop limit 1
-    buffer.extend_from_slice(&[17, 1])?;
+    buffer[6..8].copy_from_slice(&[17, 1]);
     // source address
-    buffer.extend_from_slice(&[0; 16])?;
+    buffer[8..24].copy_from_slice(&[0; 16]);
     // destination: link-local all nodes
-    buffer.extend_from_slice(&[0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])?;
+    buffer[24..40].copy_from_slice(&[0xff, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
     // UDP: source port, dest port
-    buffer.extend_from_slice(&[0xb1, 0x07, 0xb1, 0x07])?;
+    buffer[40..44].copy_from_slice(&[0xb1, 0x07, 0xb1, 0x07]);
     // UDP length
-    buffer.extend_from_slice(&(length + 8).to_be_bytes())?;
+    buffer[44..46].copy_from_slice(&udp_length.to_be_bytes());
     // Checksum: ignoring
-    buffer.extend_from_slice(&[0, 0])?;
+    buffer[46..48].copy_from_slice(&[0, 0]);
 
-    buffer.extend_from_slice(pcc)?;
-    match pcc.len() {
-        5 => buffer.extend_from_slice(&[0; 5])?,
-        10 => (),
-        _ => unreachable!(),
-    }
+    buffer[48..][..pcc.len()].copy_from_slice(pcc);
+    buffer[48 + pcc.len()..58].copy_from_slice(&[0; 10][..10 - pcc.len()]);
 
-    buffer.extend_from_slice(pdc)?;
+    buffer[58..].copy_from_slice(pdc);
 
-    IP2SLIPMUX.signal(buffer);
-
-    Ok(())
+    // Waiting here ensures that we rather miss receiving than receiving when we have no chance of
+    // getting a packet through anyway.
+    IP2SLIPMUX.send(buffer).await;
 }

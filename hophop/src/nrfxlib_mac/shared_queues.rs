@@ -67,6 +67,9 @@ pub(crate) static PACKET_READY: Channel<CriticalSectionRawMutex, (), 1> = Channe
 pub(crate) static DLC_TX_DONE: Channel<CriticalSectionRawMutex, super::DlcDataTxDone, 1> =
     Channel::new();
 
+pub(crate) static DLC_TX_OPENLOOP: core::sync::atomic::AtomicU32 =
+    core::sync::atomic::AtomicU32::new(0);
+
 /// Association event aggregation for FTs.
 pub(crate) static ASSOCIATION_STATUS: static_cell::SharedStaticCell<
     &'static dyn crate::peers::PeerStatus,

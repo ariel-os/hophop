@@ -132,8 +132,8 @@ impl Stack {
                     // works well enough because we don't get traffic that we then ignore).
                     First(received) => controller.on_dlc_rx(received),
                     Second((flow_id, dest, data)) => {
-                        // FIXME: Should we back-signal?
-                        let _ = self.dlc_tx.dlc_data_tx(flow_id, dest, &data).await;
+                        // FIXME: Should we back-signal in some way?
+                        self.dlc_tx.dlc_data_tx_openloop(flow_id, dest, &data);
                     }
                     Third(release) => {
                         defmt::assert_eq!(release.long_rd_id, association.parent);
@@ -167,7 +167,7 @@ impl Stack {
                         }
                     }
                     Fifth(()) => {
-                        info!("Timeout fired");
+                        debug!("Inactivity timeout fired, keepalive packet.");
                         // Send keepalive data.
                         //
                         // This is not how this *should* work, but how the Nordic MAC handles it;
@@ -179,7 +179,7 @@ impl Stack {
                             .dlc_tx
                             .dlc_data_tx(1, association.parent, &crate::ni6w::KEEPALIVE_MESSAGE)
                             .await;
-                        info!("Keepalive result: {}", status);
+                        debug!("Keepalive result: {}", status);
                     }
                 }
             }
