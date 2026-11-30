@@ -142,6 +142,20 @@ impl<'a> hophop::runner::MacController for &'a DirectToSlipmuxController {
             let mut received;
             loop {
                 received = ariel_os::coap::SLIPMUX2IP.receive().await;
+                let src_addr = received
+                    .get(8..)
+                    .and_then(|s| s.first_chunk())
+                    .map(|s| core::net::Ipv6Addr::from_octets(*s));
+                if let Some(src_addr) = src_addr
+                    && let Some(assoc) = self.association.get()
+                {
+                    if src_addr != assoc.local_ipv6_address(self.config.get().rd_id) {
+                        warn!(
+                            "Packet from slipmux with source address {} might not be recognized.",
+                            src_addr
+                        );
+                    }
+                }
                 let to_send = if let Some(association) = self.association.get() {
                     let copied = heapless::vec::Vec::try_from(&*received);
                     if let Ok(copied) = copied {

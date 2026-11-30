@@ -161,7 +161,18 @@ async fn main() {
             warn!("DLC data too short to be IP");
             continue;
         };
+        let src_addr = buffer[8..].first_chunk().unwrap();
         let dest_addr = core::net::Ipv6Addr::from_octets(*dest_addr);
+        let src_addr = core::net::Ipv6Addr::from_octets(*src_addr);
+        if source == Source::Slipmux
+            && our_network.matches_and_extract(&our_long_id, &src_addr) != Some(our_long_id)
+        {
+            // FIXME for non-link-local addresses, this might need to be changed.
+            warn!(
+                "Packet from slipmux with source address {} might not be recognized.",
+                src_addr
+            );
+        };
 
         /* Decrementing the hop limit would be a nice touch, but that'd kill at least ff02::1
          * pings, and probably also causes troule if any connected peer sets a hop limit of 1,
