@@ -305,6 +305,18 @@ unsafe extern "C" fn dlc_data_tx(params: *mut dect_dlc::data_tx_cb_params) {
         return;
     };
 
+    if transaction_id == u32::MAX {
+        // Those are the open loop ones
+        use core::sync::atomic::Ordering::*;
+        // FIXME: As with the other updates
+        match DLC_TX_OPENLOOP.try_update(SeqCst, SeqCst, |old| old.checked_sub(1)) {
+            // If we ever want to support a blocking flush(), that'd be sent once this reaches 0.
+            Ok(n) => debug!("Ignoring this and {} more open-loop transmits.", n - 1),
+            Err(_) => error!("Ignoring open-loop transmit even if none was announced."),
+        }
+        return;
+    }
+
     unwrap!(DLC_TX_DONE.try_send(super::DlcDataTxDone {
         transaction_id,
         status,

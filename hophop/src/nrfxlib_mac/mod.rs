@@ -507,6 +507,29 @@ impl DlcTx {
         let done = shared_queues::DLC_TX_DONE.receive().await;
         done.status
     }
+
+    /// Transmits data in one of the flows, without waiting for completion.
+    pub fn dlc_data_tx_openloop(&mut self, flow_id: u8, destination: LongRdId, data: &[u8]) {
+        // FIXME: figure out which ordering we actually need (probably Relaxed suffices because
+        // it only matters when we traverse an FFI boundary, across which no reordering would be OK
+        // anyway)
+        DLC_TX_OPENLOOP.fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+
+        unsafe {
+            dect_dlc::data_tx(&mut dect_dlc::data_tx_params {
+                // See dlc_data_tx callback for values
+                transaction_id: u32::MAX,
+                flow_id,
+                long_rd_id: destination.into(),
+                // FIXME: verify that the C API really doesn't want to write there
+                data: data as *const _ as *mut _,
+                data_len: data.len(),
+            })
+        }
+        .into_result()
+        // FIXME: Can this fail just because the slice is bad?
+        .expect("Failed to start TX attempt");
+    }
 }
 
 impl DlcRx {
