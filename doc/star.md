@@ -74,13 +74,13 @@ and place a post-it note on the device that says "sink" and the last few digits 
 ```console
 $ probe-rs list
 The following debug probes were found:
-[0]: J-Link -- 1366:1059:001051299572 (J-Link)
+[0]: J-Link -- 1366:1059:001234567890 (J-Link)
 ```
 
 Inside the `applications/bridge-ft` directory, now run (with example output abbreviated to some noteworty lines):
 
 ```console
-$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001051299572
+$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001234567890
 laze: project root: …
 …
    Compiling hophop v0.0.1 …
@@ -88,7 +88,7 @@ laze: project root: …
   Programming ⠦  42% [#########-----------]
 …
 [INFO ] Running cluster.
-[INFO ] Please set this IPv6 address on the host: fe80:0000:0000:0000:0994:b32e:0994:b32e
+[INFO ] Please set this IPv6 address on the host: fe80:0000:0000:0000:0123:abcd:0123:abcd/64
 [INFO ] CoAP server identity: {8:{1:{1:2,2:'',-1:1,-2:h'a7d5c6705a6f215325384e6759ab498687e656fd29ace0be3bb57134094fd8d1'}}}
 ```
 
@@ -96,18 +96,19 @@ Following the instructions of the debug output,
 set the address (note the added `/64` after the address):
 
 ```console
-$ sudo ip -6 a add dev tun0 fe80:0000:0000:0000:0994:b32e:0994:b32e/64
+$ sudo ip -6 a add dev tun0 fe80:0000:0000:0000:0123:abcd:0123:abcd/64
 ```
 
-> *Note for curious readers:* See the duplicate groups of `0994:b32e` in the address?
+> *Note for curious readers:* See the duplicate groups of `0123:abcd` in the address?
+> (Your device will most certainly have other addresses, consecutive numbers are always just placeholders in this tutorial -- what matters is that those groups repeat in the address).
 > That is the DECT NR+ addressing structure showing up,
 > and it says that we are reaching the sink itself, as opposed to any other radio node,
-> where the first group would be the address of the sink (`0994:b32e`), and the rest varies by device.
+> where the first group would be the address of the sink (`0123:abcd`), and the rest varies by device.
 
 Now you can run Jelly to both locally interact with the device, and forward network traffic:
 
 ```console
-$ Jelly /dev/serial/by-id/usb-SEGGER_J-Link_001051299572-if00 --network tun0
+$ Jelly /dev/serial/by-id/usb-SEGGER_J-Link_001234567890-if00 --network tun0
 
 Overview (F1) Text (F2) CoAP (F3) Commands (F4) Net (F5) Help (F12) ly 🪼─
 ┌Text & Commands───────────────────────────────┐┌CoAP Req & Resp─────────┐
@@ -132,9 +133,9 @@ Overview (F1) Text (F2) CoAP (F3) Commands (F4) Net (F5) Help (F12) ly 🪼─
 │                                              │┌Board Info──────────────┐
 └──────────────────────────────────────────────┘│OS: Ariel OS            │
 ┌User Input────────────────────────────────────┐│Board: nrf9151-dk       │
-│Type a command, for example: help, Help, Force││0994b32e6c8e4b55        │
+│Type a command, for example: help, Help, Force││0123abcdef987654        │
 └──────────────────────────────────────────────┘└────────────────────────┘
-✅ connected via /dev/serial/by-id/usb-SEGGER_J-Link_001051299572-if00 | N
+✅ connected via /dev/serial/by-id/usb-SEGGER_J-Link_001234567890-if00 | N
 ```
 
 This shows you that the serial port is responsive, and already exchanged some CoAP control commands,
