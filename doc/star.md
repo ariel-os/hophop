@@ -16,6 +16,9 @@ or a custom applications that follow the `embedded-pt` example.
 
 ![Illustration of the network described above in prose (two bridge-pt and an embedded-pt linked to a Nordic DECT shell, with an extra sniffer connected to one PC)](./.media/scenarios.svg#page-combination)
 
+> *Note for those interested in the IP networking details:*
+> The "bridge" mode mentioned for connection to the PC is elaborated on in [its own documentation page](bridge.md).
+
 **Materials:** To run this, you need at a minimum two [supported embedded devices](hardware.md) (3 or more are recommended).
 The examples will assume that you use an `nrf9151-dk` everywhere;
 where you use different hardware, substitute the names in the command line prompts accordingly.
@@ -61,6 +64,7 @@ $ echo 1 | sudo tee /proc/sys/net/ipv6/conf/tun0/addr_gen_mode
 > <!-- there are some wonky inbetween options similar to ND proxying, but those fall somewhere between 2 and 3 usually. -->
 >
 > While the hophop project is working towards providing 2. through Ariel OS, 3. is a practical solution.
+> See also the docs on [bridge mode](bridge.md).
 
 Pick one of the development kits and connect it to a PC.
 To keep an overview of what does what,

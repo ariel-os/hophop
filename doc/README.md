@@ -20,6 +20,7 @@ hophop: Documentation index
 
   - [External relevant documents](external.md) mostly talks about ETSI standards
   - The [Glossary](glossary.md) explains terms from there as well as some terms used here.
+  - A more detailed explanation of what our [bridge](bridge.md) mode does.
 
 * More short-lived or obsolete documents:
 
