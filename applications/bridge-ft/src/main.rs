@@ -194,13 +194,7 @@ async fn main() {
                     continue;
                 }
 
-                // FIXME: Blocking is not sensible here, but is what we currently have in terms of
-                // APIs.
-                match dlc_tx.dlc_data_tx(1, peer, &buffer).await {
-                    Ok(()) => debug!("Multicast packet forwarded successfully."),
-                    // This will likely cause a release
-                    Err(e) => warn!("Unhandled error forwarding multicast packet: {:?}", e),
-                }
+                dlc_tx.dlc_data_tx_openloop(1, peer, &buffer);
             }
         } else {
             let mac_dest = our_network.matches_and_extract(&our_long_id, &dest_addr);
@@ -208,16 +202,10 @@ async fn main() {
             if let Some(dest) = mac_dest
                 && dest != our_long_id
             {
-                match dlc_tx.dlc_data_tx(1, dest, &buffer).await {
-                    Ok(()) => debug!("Packet forwarded successfully to {:?}", dest,),
-                    Err(e) if e.is_rd_not_found() => {
-                        warn!(
-                            "Failed to forward packet to {:?}; FIXME: Send ICMP (likely type 1 Destination Unreachable, Code 3 Address Unreachable), possibly with rate limiting",
-                            dest
-                        );
-                    }
-                    Err(e) => warn!("Unhandled error forwarding packet to {:?}: {:?}", dest, e),
-                }
+                // FIXME: Check if the recipient is not in the recipient list, and either send
+                // blockingly (because the error will come back shortly), or just send and ICMP
+                // error already.
+                dlc_tx.dlc_data_tx_openloop(1, dest, &buffer);
             } else {
                 if source == Source::Slipmux {
                     warn!(
