@@ -9,8 +9,9 @@ imports:
       # - https://github.com/ariel-os/ariel-os/pull/1613 (slipmux)
       # - https://github.com/ariel-os/ariel-os/pull/2415 (slipmux user access to IP)
       # - https://github.com/ariel-os/ariel-os/pull/2417 and cherry-picked https://github.com/ariel-os/ariel-os/pull/2491 (coap /id)
+      # - increasing the slipmux buffers to humungous (8k each direction + 4 queue entries in IP2SLIPMUX/SLIPMUX2IP) to work around lack of hardware flow control (workaround for <https://github.com/ariel-os/hophop/issues/113>))
       # - and an extra of setting the STATE's embassy_net_driver_channel::State TX and RX count to 10
-      commit: 6e09cc0d6aac2c55b7a48a66d0323fa2beff5292
+      commit: cdcc6224edc677697620f24bf5c5a538c2883541
     dldir: ariel-os
 
 subdirs:
