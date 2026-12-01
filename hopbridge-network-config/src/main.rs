@@ -52,6 +52,15 @@ use std::collections::HashSet;
 
 const HELP: &str = "Run as `hopbridge-network-config {tun-name}`. The program disables IP address auto-configuration on that interface, and waits for a set of IP addresses (in textual form, space-separated) that will be set on the interface. Each new line updates the set of addresses that are configured.";
 
+fn drop_unneeded_caps() {
+    for cap in caps::all() {
+        if cap != caps::Capability::CAP_NET_ADMIN {
+            caps::drop(None, caps::CapSet::Effective, cap).unwrap();
+            caps::drop(None, caps::CapSet::Permitted, cap).unwrap();
+        }
+    }
+}
+
 /// Parses the process's arguments into a single network interface (no other argument is taken,
 /// process is terminated at any trouble).
 fn interface_from_argument() -> String {
@@ -242,6 +251,8 @@ fn update_addresses_from_stdin(
 }
 
 fn main() {
+    drop_unneeded_caps();
+
     let ifname = interface_from_argument();
 
     let ifindex = ip_route::utils::get_ifindex_str(&ifname);
