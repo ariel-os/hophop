@@ -165,5 +165,99 @@ Let's do something about that!
 Setting up an embedded device
 -----------------------------
 
-TBD; until complete, see [the embedded-pt docs](../applications/embedded-pt/README.md) etc.
+Pick another device and prepare a post-it note as before;
+this time, label it "embedded".
+
+While this device will be connected to your PC for flashing, debugging and configuration,
+it will run its own internal network stack (embassy-net, configured by Ariel OS),
+with an own CoAP server.
+
+Go to `applications/embedded-pt`, and run:
+
+```console
+$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001122334455
+laze: project root: …
+…
+   Compiling hophop v0.0.1 …
+…
+  Programming ⠦  42% [#########-----------]
+…
+[INFO ] Scanning for network CandidateNetwork { … }
+[INFO ] CoAP server identity: {8:{1:{1:2, 2:h'', -1:1, -2:h'c1e963ef8013d51d19eda8a589546b051b6dc254661c769e9719ed45e0b0d956'}}}
+…
+[INFO ] Got cluster beacon! Channel 1665, TX short 0x1234, TX long 0x0123abcd, network 0x87654321, 1 IEs
+…
+[INFO ] Learned about association: Some(Association { … })
+[INFO ] Setting IPv6 address: fe80:0000:0000:0000:0123:abcd:0011:2233
+```
+
+> *If you already started to like Jelly:*
+> You can run Jelly on this device as well.
+> There is no use setting any `--network tunX` option:
+> This device will not forward anything.
+> However, you can explore both its application CoAP resources and its configuration through Jelly's auto-discovered commands.
+
+From your sink device, you can now ping your new device:
+
+```
+$ ping fe80::123:abcd:11:2233%tun0 -c 4
+PING fe80::123:abcd:11:2233%tun0 (fe80::123:abcd:11:2233%tun0) 56 data bytes
+64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=1 ttl=64 time=114 ms
+64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=2 ttl=64 time=116 ms
+64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=3 ttl=64 time=115 ms
+64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=4 ttl=64 time=108 ms
+
+--- fe80::123:abcd:11:2233%tun0 ping statistics ---
+4 packets transmitted, 4 received, 0% packet loss, time 3005ms
+rtt min/avg/max/mdev = 107.984/113.005/115.784/2.993 ms
+```
+
+But … how would you know that address if you did *not* look at debug output?
+Multicast to the rescue:
+
+```
+$ ping ff02::1%tun0 -c 2
+PING ff02::1%tun0 (ff02::1%tun0) 56 data bytes
+64 bytes from fe80::123:abcd:123:abcd%tun0: icmp_seq=1 ttl=64 time=0.041 ms
+64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=1 ttl=64 time=55.7 ms
+```
+
+The address `ff02::1` is the address for all devices on the attached network segment.
+The host itself answers in sub-millisecond time, but the peer ending with 11:2233 is the one we just started.
+
+> *Note on efficiency:*
+> Multicast in DECT NR+ can be rather efficient in theory.
+> The current implementation is hindered by not having this built into the vendor-provided MAC layer,
+> so multicast is emulated rather slowly.
+
+You can also access the new peer using CoAP:
+
+```console
+$ pipx install 'aiocoap[default]'
+$ aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/.well-known/core'
+</hello>,
+</hop/assoc>; rt="tag:ariel-os.org,2026:experimental-hophop",
+</hop/config>; rt="tag:ariel-os.org,2026:experimental-hophop-control",
+</id>; rel=impl-info
+$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hello'
+Hello from hophop
+$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hop/assoc'
+{0: 2271560481, 1: 19114957, 2: 1665, 3: [0]}
+```
+
+> *Note for cautious users:*
+> `pipx` downloads software from the Python package index.
+> As with the sources of the getting started guide, user discretion is advised.
+> If you do not want to permanently install aiocoap in your user's environment,
+> you can also replace aiocoap-client invocations with `pipx run --spec 'aiocoap[default]' aiocoap-client`;
+> however, that does not alter the privileges with which it is executed.
+
+This tells you, in the order of invocation, that
+* there are several discovered resources on that server,
+* that the /hello resource is represented by some text "Hello from hophop", and that
+* hophop is currently associated with network 2271560481 (0x87654321), parent node 19114957 (0x123abcd), on channel 1665, with no IPv6 prefix other than the link-local one.
+
+TBD: Establish secure connection
+
+TBD: Integrate [the bridge-pt docs](../applications/bridge-pt/README.md) etc.
 
