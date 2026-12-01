@@ -676,6 +676,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hopbridge-network-config"
+version = "0.1.0"
+dependencies = [
+ "ip-route",
+ "libc",
+ "netlink-socket2",
+]
+
+[[package]]
 name = "hophop"
 version = "0.0.1"
 dependencies = [
@@ -712,6 +721,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "ip-route"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "688753ac05d2f92fb97c674fdda2756524496a99c1c7300bbff37d68d9396668"
+dependencies = [
+ "ip-route-proc-macro",
+ "ipnet",
+ "libc",
+ "netlink-bindings",
+ "netlink-socket2",
+ "proc-macro2",
+ "quote",
+ "scopeguard",
+]
+
+[[package]]
+name = "ip-route-proc-macro"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f790c9aac0623c0b076295934e18d0402ebc6847bfb45ce34bdb3a0df766093"
+dependencies = [
+ "ip-route-syntax",
+ "ipnet",
+ "proc-macro2",
+ "quote",
+ "scopeguard",
+ "syn 3.0.6",
+]
+
+[[package]]
+name = "ip-route-syntax"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "268784499975434f2120577d4f05f28c26e6671086223464a9c9e8dc790012cc"
+dependencies = [
+ "ipnet",
+ "libc",
+ "proc-macro2",
+ "quote",
+ "scopeguard",
+]
+
+[[package]]
+name = "ipnet"
+version = "2.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
+
+[[package]]
 name = "itertools"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -737,9 +795,9 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "libc"
-version = "0.2.189"
+version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "libloading"
@@ -851,6 +909,23 @@ name = "nb"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d5439c4ad607c3c23abf66de8c8bf57ba8adcd1f129e699851a6e43935d339d"
+
+[[package]]
+name = "netlink-bindings"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "15c68f271f059945bc6fb55d210e78c1ceb2d3eac00d18fe9b0806ade81e8a21"
+
+[[package]]
+name = "netlink-socket2"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0951d4d6a5131a59af90a26fcecd4e366e8fcee3a38880ba58705e479f5bd8c3"
+dependencies = [
+ "libc",
+ "netlink-bindings",
+ "strip-async",
+]
 
 [[package]]
 name = "nom"
@@ -1193,6 +1268,12 @@ source = "git+https://github.com/bugadani/static-cell?branch=shared#9486b88cf9da
 dependencies = [
  "portable-atomic",
 ]
+
+[[package]]
+name = "strip-async"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ec932792e62b2d3936163eacbd2e09984453bcd114f665c1e1694e36ff59c9"
 
 [[package]]
 name = "syn"
