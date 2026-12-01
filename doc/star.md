@@ -46,9 +46,9 @@ so your operating system will not pick up on the new network interface being ava
 Create one using:
 
 ```console
-$ sudo ip tuntap add tun0 mode tun user $(id -u)
-$ sudo ip link set up tun0
-$ echo 1 | sudo tee /proc/sys/net/ipv6/conf/tun0/addr_gen_mode
+sink:~$ sudo ip tuntap add tun0 mode tun user $(id -u)
+sink:~$ sudo ip link set up tun0
+sink:~$ echo 1 | sudo tee /proc/sys/net/ipv6/conf/tun0/addr_gen_mode
 ```
 
 > *Note for curious readers:* The last line is not essential, but
@@ -72,7 +72,7 @@ take note of its programmer's serial number,
 and place a post-it note on the device that says "sink" and the last few digits of the serial (in this case 23C2):
 
 ```console
-$ probe-rs list
+sink:~$ probe-rs list
 The following debug probes were found:
 [0]: J-Link -- 1366:1059:001234567890 (J-Link)
 ```
@@ -80,7 +80,7 @@ The following debug probes were found:
 Inside the `applications/bridge-ft` directory, now run (with example output abbreviated to some noteworty lines):
 
 ```console
-$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001234567890
+sink:bridge-ft$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001234567890
 laze: project root: …
 …
    Compiling hophop v0.0.1 …
@@ -96,7 +96,7 @@ Following the instructions of the debug output,
 set the address (note the added `/64` after the address):
 
 ```console
-$ sudo ip -6 a add dev tun0 fe80:0000:0000:0000:0123:abcd:0123:abcd/64
+sink:~$ sudo ip -6 a add dev tun0 fe80:0000:0000:0000:0123:abcd:0123:abcd/64
 ```
 
 > *Note for curious readers:* See the duplicate groups of `0123:abcd` in the address?
@@ -108,7 +108,7 @@ $ sudo ip -6 a add dev tun0 fe80:0000:0000:0000:0123:abcd:0123:abcd/64
 Now you can run Jelly to both locally interact with the device, and forward network traffic:
 
 ```console
-$ Jelly /dev/serial/by-id/usb-SEGGER_J-Link_001234567890-if00 --network tun0
+sink:~$ Jelly /dev/serial/by-id/usb-SEGGER_J-Link_001234567890-if00 --network tun0
 
 Overview (F1) Text (F2) CoAP (F3) Commands (F4) Net (F5) Help (F12) ly 🪼─
 ┌Text & Commands───────────────────────────────┐┌CoAP Req & Resp─────────┐
@@ -175,7 +175,7 @@ with an own CoAP server.
 Go to `applications/embedded-pt`, and run:
 
 ```console
-$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001122334455
+sink:embedded-pt$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:001122334455
 laze: project root: …
 …
    Compiling hophop v0.0.1 …
@@ -191,6 +191,19 @@ laze: project root: …
 [INFO ] Setting IPv6 address: fe80:0000:0000:0000:0123:abcd:0011:2233
 ```
 
+**Check point:**
+If you do not get "Got cluster beacon!" and "Learned about association" messages,
+but the device keeps scanning,
+something is wrong with the radio link.
+Usual suspects are differing network properties (like looking for the wrong network ID, wrong credentials, or using different bands or channels),
+but we did not alter those from hophop's defaults yet.
+If you changed them, it might be sensible to start from a fresh checkout of hophop.
+If not, check your radios:
+Are antennas connected to the boards? (If not, power down the boards immediately to avoid damage the radio module).
+Are the antennas free of other conductive material nearby? (A patch antenna sitting on a piece of metal may not work at all).
+There should not be any need to increase transmit power beyond the default (very limiting) 10dBm,
+as that is by far enough for desk-sized test setups.
+
 > *If you already started to like Jelly:*
 > You can run Jelly on this device as well.
 > There is no use setting any `--network tunX` option:
@@ -200,7 +213,7 @@ laze: project root: …
 From your sink device, you can now ping your new device:
 
 ```
-$ ping fe80::123:abcd:11:2233%tun0 -c 4
+sink:~$ ping fe80::123:abcd:11:2233%tun0 -c 4
 PING fe80::123:abcd:11:2233%tun0 (fe80::123:abcd:11:2233%tun0) 56 data bytes
 64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=1 ttl=64 time=114 ms
 64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=2 ttl=64 time=116 ms
@@ -216,14 +229,14 @@ But … how would you know that address if you did *not* look at debug output?
 Multicast to the rescue:
 
 ```
-$ ping ff02::1%tun0 -c 2
+sink:~$ ping ff02::1%tun0 -c 2
 PING ff02::1%tun0 (ff02::1%tun0) 56 data bytes
 64 bytes from fe80::123:abcd:123:abcd%tun0: icmp_seq=1 ttl=64 time=0.041 ms
 64 bytes from fe80::123:abcd:11:2233%tun0: icmp_seq=1 ttl=64 time=55.7 ms
 ```
 
-The address `ff02::1` is the address for all devices on the attached network segment.
-The host itself answers in sub-millisecond time, but the peer ending with 11:2233 is the one we just started.
+The address `ff02::1` is the address for all IPv6 devices on the attached network segment.
+The host itself answers in sub-millisecond time, but the peer ending with 11:2233 is the one we just started, and its latency is influenced by the beacon interval (default: 100ms).
 
 > *Note on efficiency:*
 > Multicast in DECT NR+ can be rather efficient in theory.
@@ -233,15 +246,15 @@ The host itself answers in sub-millisecond time, but the peer ending with 11:223
 You can also access the new peer using CoAP:
 
 ```console
-$ pipx install 'aiocoap[default]'
-$ aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/.well-known/core'
+sink:~$ pipx install 'aiocoap[default]'
+sink:~$ aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/.well-known/core'
 </hello>,
 </hop/assoc>; rt="tag:ariel-os.org,2026:experimental-hophop",
 </hop/config>; rt="tag:ariel-os.org,2026:experimental-hophop-control",
 </id>; rel=impl-info
-$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hello'
+Sink:~$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hello'
 Hello from hophop
-$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hop/assoc'
+sink:~$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun0]/hop/assoc'
 {0: 2271560481, 1: 19114957, 2: 1665, 3: [0]}
 ```
 
@@ -257,7 +270,99 @@ This tells you, in the order of invocation, that
 * that the /hello resource is represented by some text "Hello from hophop", and that
 * hophop is currently associated with network 2271560481 (0x87654321), parent node 19114957 (0x123abcd), on channel 1665, with no IPv6 prefix other than the link-local one.
 
-TBD: Establish secure connection
+> *Note on security:*
+> All CoAP requests above were sent unencrypted.
+> That is bad<sup>[citation needed]</sup>.
+> All CoAP servers in this demo are set up to support security through LAKE and OSCORE,
+> hence the `CoAP server identity: {8:{1:...}}` lines.
+>
+> The (slightly outdated) [Ariel OS CoAP tutorial](https://christian.amsuess.com/blog/website/2025-03-27_ariel_coap/) explains how those lines can be used to authenticate your devices.
 
-TBD: Integrate [the bridge-pt docs](../applications/bridge-pt/README.md) etc.
+Setting up a second PC
+----------------------
 
+You can add another PC to the network with another radio device.
+
+While this tutorial will assume two PCs, identifiers (such as the name of the tun device)
+are chosen so that they work on a single PC as well.
+
+The connectivity between the PC and the network will be established just as above with the sink, so the commands are similar;
+unlike the sink, this does not open a new network, but just joins one.
+
+Add a new network interface:
+
+```console
+pt:~$ sudo ip tuntap add tun1 mode tun user $(id -u)
+pt:~$ sudo ip link set up tun1
+pt:~$ echo 1 | sudo tee /proc/sys/net/ipv6/conf/tun1/addr_gen_mode
+```
+
+Connect your radio device, and find its programmer:
+
+```console
+pt:~$ probe-rs list
+The following debug probes were found:
+…
+[3]: J-Link -- 1366:1059:002468acefff (J-Link)
+```
+
+To to `applications/bridge-pt`, and run:
+
+```console
+pt:embedded-pt$ laze build -b nrf9151-dk -D LOG=info run -- --probe 1366:1059:002468acefff
+laze: project root: …
+…
+   Compiling hophop v0.0.1 …
+…
+  Programming ⠦  42% [#########-----------]
+…
+[INFO ] Scanning for network CandidateNetwork { … }
+[INFO ] CoAP server identity: {8:{1:{1:2, 2:h'', -1:1, -2:h'2f4a490581abf81a074ffda6fa17b1b6c85535f344aebe23f2b205198d5a8219'}}}
+…
+[INFO ] Learned about association: Some(Association { … })
+[INFO ] Please set this IPv6 address on the host: fe80:0000:0000:0000:0123:abcd:0246:8246/64
+```
+
+Following the instructions of the debug output,
+set the address (note the added `/64` after the address):
+
+```console
+pt:~$ sudo ip -6 a add dev tun1 fe80:0000:0000:0000:0123:abcd:0246:8246/64
+```
+
+… and run Jelly to forward traffic:
+
+```console
+pt:~$ Jelly /dev/serial/by-id/usb-SEGGER_J-Link_002468acefff-if00 --network tun1
+```
+
+Like with the embedded-pt before, you can now ping this new device from the sink:
+
+```console
+sink:~$ ping fe80::123:abcd:246:246%tun0 -c 4
+```
+
+… and conversely, you can ping the sink from the new host:
+
+```console
+pt:~$ ping fe80::123:abcd:123:abcd%tun1 -c 4
+```
+
+Of course, you can also reach other devices on the network, such as the embedded device set up before:
+
+```console
+pt:~$ pipx run --spec 'aiocoap[prettyprint]' aiocoap-client 'coap://[fe80::123:abcd:11:2233%tun1]/hello'
+Hello from hophop
+```
+
+From here, you can start exploring further:
+* Use various network protocols between the PCs.
+* Alter the network's parameters.
+  This can be done in the PTs from Jelly by running `/hop/config` (obtaining the latest network configuration) and then running `edit`,
+  which allows selecting different networks, the power save mode (default: false), or altering the own radio ID.
+  The same configuration is not yet avaialble on the FT;
+  there, some values are currently hard-coded and are best changed in the source code.
+* Add more devices to your network, and move them away from the sink.
+
+  Note that the sink's configuration currently limits the whole network's transmit power to 10dBm;
+  this, too, can be changed in its source code.
