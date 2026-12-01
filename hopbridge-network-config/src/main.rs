@@ -1,13 +1,41 @@
 //! Helper program to configure IP addresses and other network interface details on a PC that has
 //! bridged access to a hophop network.
 //!
+//! Security promises
+//! =================
+//!
+//! This program promises to uphold two properties:
+//!
+//! * The only modifications it will make on the system's state are on one network inteface (the
+//!   one named in its only argument), and there it will only set some sysctl values, add or
+//!   remove IPv6 addresses, and take the interface up or down.
+//!
+//!   These are useful together with `sudo`, or when started as root, and stdin is controlled by a
+//!   user.
+//!
+//! * If the CAP_NET_ADMIN capability is permitted but not effective, it verifies that the
+//!   interface is a tun/tap interface owned by the user running this program.
+//!
+//!   These make it practical to run `setcap cap_net_admin=p` on the binary, which allows any user
+//!   to run it with CAP_NET_ADMIN, but its internal checks limit that capability to that user's
+//!   devices.
+//!
+//! Style and Dependencies
+//! ======================
+//!
 //! This is written in a very minimal, nothing-fancy style of Rust, as it needs to be run with
 //! elevated privileges.
 //!
-//! We can't do fully without dependencies, for that'd mean calling out to `iproute2`, and as we
-//! can't delete all prior network addresses without knowing them, and that'd mean parsing
-//! `iproute2` output. Conveniently, the netlink-bindings family is reasonably compact and
-//! comprehensive.
+//! We can't do fully without dependencies, because
+//!
+//! - that'd mean calling out to `iproute2`, and as we can't delete all prior network addresses
+//!   without knowing them, and that'd mean parsing `iproute2` output. Conveniently, the
+//!   netlink-bindings family is reasonably compact and comprehensive.
+//!
+//! - doing capability management through raw libc calls is not better than using a library for
+//!   that purpose.
+//!
+//! However, this crate uses no fancy error handling or command line parsing.
 
 use ip_route::reexports::ipnet::{IpNet, Ipv6Net};
 use std::collections::HashSet;
@@ -45,6 +73,27 @@ fn get_argument() -> Result<(std::ffi::c_uint, String), UsageError> {
     }
 
     Ok((ifindex, interface))
+}
+
+fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
+    let mut devices = ip_route::ip_dump!(sock, "ip link show dev {netif}").unwrap();
+    let (_info, attrs) = devices.recv().unwrap().unwrap();
+    let linkinfo = attrs.get_linkinfo().unwrap().get_data().unwrap();
+    let owner = match linkinfo {
+        ip_route::reexports::netlink_bindings::rt_link::LinkinfoDataMsg::Tun(tun) => {
+            tun.get_owner().unwrap()
+        }
+        _ => {
+            eprintln!("Device is not a tun device, can not verify ownership.");
+            std::process::exit(3);
+        }
+    };
+    // SAFETY: This function has no prerequisites.
+    let effective_user = unsafe { libc::getuid() };
+    if owner != effective_user {
+        eprintln!("Device is not owned by the current user.");
+        std::process::exit(3);
+    }
 }
 
 fn disable_autoconfiguration(netif: &str) {
@@ -105,6 +154,22 @@ fn main() {
     };
 
     let mut sock = netlink_socket2::NetlinkSocket::new();
+
+    let caps_permitted = caps::read(None, caps::CapSet::Permitted).unwrap();
+    let caps_effective = caps::read(None, caps::CapSet::Effective).unwrap();
+    if caps_permitted.contains(&caps::Capability::CAP_NET_ADMIN)
+        && !caps_effective.contains(&caps::Capability::CAP_NET_ADMIN)
+    {
+        // We elevate our capabilities -- but that means we need to take even more care about our
+        // contracts.
+        verify_ownership(&mut sock, &ifname);
+        caps::raise(
+            None,
+            caps::CapSet::Effective,
+            caps::Capability::CAP_NET_ADMIN,
+        )
+        .unwrap();
+    }
 
     disable_autoconfiguration(&ifname);
 
