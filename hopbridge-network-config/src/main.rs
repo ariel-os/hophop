@@ -36,23 +36,32 @@
 //!   that purpose.
 //!
 //! However, this crate uses no fancy error handling or command line parsing.
+//
+// Exit codes -- no point in publicly documenting them, but convenient to have them a bit
+// consistent:
+//
+// - 1: Help output
+// - 2: Odd or wrong arguments
+// - 3: Missing permissions
+// - 4: Runtime errors
 
 use ip_route::reexports::ipnet::{IpNet, Ipv6Net};
 use std::collections::HashSet;
 
 const HELP: &str = "Run as `hopbridge-network-config {tun-name}`. The program disables IP address auto-configuration on that interface, and waits for a set of IP addresses (in textual form, space-separated) that will be set on the interface. Each new line updates the set of addresses that are configured.";
 
-#[derive(Debug)]
-struct UsageError;
-
-fn get_argument() -> Result<(std::ffi::c_uint, String), UsageError> {
+fn get_argument() -> (std::ffi::c_uint, String) {
     let mut args = std::env::args();
     // argv0 is the program's name.
     args.next().unwrap();
-    let interface = args.next().ok_or(UsageError)?;
-    if args.next().is_some() {
-        return Err(UsageError);
-    }
+
+    let (Some(interface), None) = (args.next(), args.next()) else {
+        eprintln!(
+            "Arguments not recognized or not well-formed. Usage: {}",
+            HELP
+        );
+        std::process::exit(2);
+    };
 
     if interface.starts_with("-") {
         eprintln!("How to use: {}", HELP);
@@ -62,7 +71,10 @@ fn get_argument() -> Result<(std::ffi::c_uint, String), UsageError> {
     // Somewhat arbitrary sanitization, but we will use this both as an argument to calling
     // iproute2 and for opening files, so better be careful.
     if interface.is_empty() || !interface.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(UsageError);
+        // If you run into this, relaxing the set can well be an option -- this mostly is a
+        // safeguard against an interface name ../../../passwd wreaking havoc outside of /proc/sys.
+        eprintln!("Interface names usually consist of numbers and letters.");
+        std::process::exit(1);
     }
 
     let ifindex = ip_route::utils::get_ifindex_str(&interface);
@@ -72,7 +84,7 @@ fn get_argument() -> Result<(std::ffi::c_uint, String), UsageError> {
         std::process::exit(2);
     }
 
-    Ok((ifindex, interface))
+    (ifindex, interface)
 }
 
 fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
@@ -85,7 +97,7 @@ fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
         }
         _ => {
             eprintln!("Device is not a tun device, can not verify ownership.");
-            std::process::exit(3);
+            std::process::exit(4);
         }
     };
     // SAFETY: This function has no prerequisites.
@@ -104,8 +116,16 @@ fn disable_autoconfiguration(netif: &str) {
 
     let proc_sys_v6_if = std::path::Path::new("/proc/sys/net/ipv6/conf").join(netif);
 
-    std::fs::write(proc_sys_v6_if.join("addr_gen_mode"), b"1").unwrap();
-    std::fs::write(proc_sys_v6_if.join("autoconf"), b"0").unwrap();
+    let addr_gen_mode_file = proc_sys_v6_if.join("addr_gen_mode");
+    match std::fs::write(&addr_gen_mode_file, b"1") {
+        Err(e) => {
+            eprintln!("Failed to write to {}, aborting (error: {e})", addr_gen_mode_file.display());
+            std::process::exit(3);
+        }
+        Ok(()) => (),
+    }
+    std::fs::write(proc_sys_v6_if.join("autoconf"), b"0").expect("just worked for a similar file");
+
     println!(
         "Configured addr_gen_mode=1 and autoconf=0: \
         The kernel will no longer attempt auto-configuration, \
@@ -145,13 +165,7 @@ fn list_existing_addresses(
 }
 
 fn main() {
-    let Ok((ifindex, ifname)) = get_argument() else {
-        eprintln!(
-            "Arguments not recognized or not well-formed. Usage: {}",
-            HELP
-        );
-        std::process::exit(2);
-    };
+    let (ifindex, ifname) = get_argument();
 
     let mut sock = netlink_socket2::NetlinkSocket::new();
 
