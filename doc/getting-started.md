@@ -43,6 +43,9 @@ The main application to run from here is
 [the star network setup](./star.md),
 which sets up several applications in a single network.
 
+Other applications are available and used as part of the star network;
+while their indvidiual descriptions stay usable, they do not yet reflect that they can also be used with a hophop-only star network.
+
 * To get the most high-level functionality, run:
 
   - the [`embedded-pt`] application, which includes running Nordic's DECT shell as a FT (Fixed Terminal, a bit like a base station).
