@@ -13,11 +13,11 @@
 //!   These are useful together with `sudo`, or when started as root, and stdin is controlled by a
 //!   user.
 //!
-//! * If the CAP_NET_ADMIN capability is permitted but not effective, it verifies that the
+//! * If the `CAP_NET_ADMIN` capability is permitted but not effective, it verifies that the
 //!   interface is a tun/tap interface owned by the user running this program.
 //!
 //!   These make it practical to run `setcap cap_net_admin=p` on the binary, which allows any user
-//!   to run it with CAP_NET_ADMIN, but its internal checks limit that capability to that user's
+//!   to run it with `CAP_NET_ADMIN`, but its internal checks limit that capability to that user's
 //!   devices.
 //!
 //! Style and Dependencies
@@ -46,6 +46,7 @@
 // - 4: Runtime errors
 
 use ip_route::reexports::ipnet::{IpNet, Ipv6Net};
+use ip_route::reexports::netlink_bindings;
 use std::collections::HashSet;
 
 const HELP: &str = "Run as `hopbridge-network-config {tun-name}`. The program disables IP address auto-configuration on that interface, and waits for a set of IP addresses (in textual form, space-separated) that will be set on the interface. Each new line updates the set of addresses that are configured.";
@@ -56,15 +57,12 @@ fn get_argument() -> (std::ffi::c_uint, String) {
     args.next().unwrap();
 
     let (Some(interface), None) = (args.next(), args.next()) else {
-        eprintln!(
-            "Arguments not recognized or not well-formed. Usage: {}",
-            HELP
-        );
+        eprintln!("Arguments not recognized or not well-formed. Usage: {HELP}");
         std::process::exit(2);
     };
 
-    if interface.starts_with("-") {
-        eprintln!("How to use: {}", HELP);
+    if interface.starts_with('-') {
+        eprintln!("How to use: {HELP}");
         std::process::exit(1);
     }
 
@@ -91,14 +89,11 @@ fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
     let mut devices = ip_route::ip_dump!(sock, "ip link show dev {netif}").unwrap();
     let (_info, attrs) = devices.recv().unwrap().unwrap();
     let linkinfo = attrs.get_linkinfo().unwrap().get_data().unwrap();
-    let owner = match linkinfo {
-        ip_route::reexports::netlink_bindings::rt_link::LinkinfoDataMsg::Tun(tun) => {
-            tun.get_owner().unwrap()
-        }
-        _ => {
-            eprintln!("Device is not a tun device, can not verify ownership.");
-            std::process::exit(4);
-        }
+    let owner = if let netlink_bindings::rt_link::LinkinfoDataMsg::Tun(tun) = linkinfo {
+        tun.get_owner().unwrap()
+    } else {
+        eprintln!("Device is not a tun device, can not verify ownership.");
+        std::process::exit(4);
     };
     // SAFETY: This function has no prerequisites.
     let effective_user = unsafe { libc::getuid() };
@@ -109,20 +104,17 @@ fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
 }
 
 fn disable_autoconfiguration(netif: &str) {
-    println!(
-        "Setting up interface {} for use with a bridged hophop network.",
-        netif
-    );
+    println!("Setting up interface {netif} for use with a bridged hophop network.");
 
     let proc_sys_v6_if = std::path::Path::new("/proc/sys/net/ipv6/conf").join(netif);
 
     let addr_gen_mode_file = proc_sys_v6_if.join("addr_gen_mode");
-    match std::fs::write(&addr_gen_mode_file, b"1") {
-        Err(e) => {
-            eprintln!("Failed to write to {}, aborting (error: {e})", addr_gen_mode_file.display());
-            std::process::exit(3);
-        }
-        Ok(()) => (),
+    if let Err(e) = std::fs::write(&addr_gen_mode_file, b"1") {
+        eprintln!(
+            "Failed to write to {}, aborting (error: {e})",
+            addr_gen_mode_file.display()
+        );
+        std::process::exit(3);
     }
     std::fs::write(proc_sys_v6_if.join("autoconf"), b"0").expect("just worked for a similar file");
 
@@ -196,12 +188,12 @@ fn main() {
     for line in std::io::stdin().lines() {
         let line = line.unwrap();
         let addresses: HashSet<Ipv6Net> = line
-            .split(" ")
+            .split(' ')
             .filter_map(|a| {
-                if !a.is_empty() {
-                    Some(a.parse().expect("Addresses must be addresses with prefix"))
-                } else {
+                if a.is_empty() {
                     None
+                } else {
+                    Some(a.parse().expect("Addresses must be addresses with prefix"))
                 }
             })
             .collect();
@@ -220,7 +212,7 @@ fn main() {
             // readable, and not doing anything the compiler can't turn into the very same code as
             // the manual version, which is kept for reference.
             /*
-            use ip_route::reexports::netlink_bindings::rt_addr;
+            use netlink_bindings::rt_addr;
 
             let header = rt_addr::Ifaddrmsg {
                 ifa_family: ip_route::reexports::libc::AF_INET6 as u8,
