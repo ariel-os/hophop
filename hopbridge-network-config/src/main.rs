@@ -44,6 +44,7 @@
 // - 2: Odd or wrong arguments
 // - 3: Missing permissions
 // - 4: Runtime errors
+#![deny(clippy::complexity)]
 
 use ip_route::reexports::ipnet::{IpNet, Ipv6Net};
 use ip_route::reexports::netlink_bindings;
@@ -51,7 +52,9 @@ use std::collections::HashSet;
 
 const HELP: &str = "Run as `hopbridge-network-config {tun-name}`. The program disables IP address auto-configuration on that interface, and waits for a set of IP addresses (in textual form, space-separated) that will be set on the interface. Each new line updates the set of addresses that are configured.";
 
-fn get_argument() -> (std::ffi::c_uint, String) {
+/// Parses the process's arguments into a single network interface (no other argument is taken,
+/// process is terminated at any trouble).
+fn interface_from_argument() -> String {
     let mut args = std::env::args();
     // argv0 is the program's name.
     args.next().unwrap();
@@ -75,16 +78,20 @@ fn get_argument() -> (std::ffi::c_uint, String) {
         std::process::exit(1);
     }
 
-    let ifindex = ip_route::utils::get_ifindex_str(&interface);
-
-    if ifindex == 0 {
-        eprintln!("Name {interface:?} is not recognized as a network interface");
-        std::process::exit(2);
-    }
-
-    (ifindex, interface)
+    interface
 }
 
+/// Inspects the capabilities available on `CAP_NET_ADMIN`. Returns true if that capability can be
+/// made available by raising.
+fn should_raise_caps() -> bool {
+    let caps_permitted = caps::read(None, caps::CapSet::Permitted).unwrap();
+    let caps_effective = caps::read(None, caps::CapSet::Effective).unwrap();
+    caps_permitted.contains(&caps::Capability::CAP_NET_ADMIN)
+        && !caps_effective.contains(&caps::Capability::CAP_NET_ADMIN)
+}
+
+/// Exits the process if the netif is not a tun/tap interface, or its owner is not the current
+/// user.
 fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
     let mut devices = ip_route::ip_dump!(sock, "ip link show dev {netif}").unwrap();
     let (_info, attrs) = devices.recv().unwrap().unwrap();
@@ -103,6 +110,8 @@ fn verify_ownership(sock: &mut netlink_socket2::NetlinkSocket, netif: &str) {
     }
 }
 
+/// Sets `addr_gen_mode=1` (don't set link-local) and `autoconf=0` (don't do any other
+/// autoconfiguration) on the named interface through sysctl.
 fn disable_autoconfiguration(netif: &str) {
     println!("Setting up interface {netif} for use with a bridged hophop network.");
 
@@ -125,6 +134,7 @@ fn disable_autoconfiguration(netif: &str) {
     );
 }
 
+/// Returns the set of all IPv6 addresses configured on the named interface.
 fn list_existing_addresses(
     sock: &mut netlink_socket2::NetlinkSocket,
     ifindex: std::ffi::c_uint,
@@ -156,47 +166,35 @@ fn list_existing_addresses(
     addresses
 }
 
-fn main() {
-    let (ifindex, ifname) = get_argument();
+/// Splits a line by space, and parses any non-empty component as an IPv6 address with subnet mask.
+fn parse_address_line(line: &str) -> HashSet<Ipv6Net> {
+    line.split(' ')
+        .filter_map(|a| {
+            if a.is_empty() {
+                None
+            } else {
+                Some(a.parse().expect("Addresses must be addresses with prefix"))
+            }
+        })
+        .collect()
+}
 
-    let mut sock = netlink_socket2::NetlinkSocket::new();
-
-    let caps_permitted = caps::read(None, caps::CapSet::Permitted).unwrap();
-    let caps_effective = caps::read(None, caps::CapSet::Effective).unwrap();
-    if caps_permitted.contains(&caps::Capability::CAP_NET_ADMIN)
-        && !caps_effective.contains(&caps::Capability::CAP_NET_ADMIN)
-    {
-        // We elevate our capabilities -- but that means we need to take even more care about our
-        // contracts.
-        verify_ownership(&mut sock, &ifname);
-        caps::raise(
-            None,
-            caps::CapSet::Effective,
-            caps::Capability::CAP_NET_ADMIN,
-        )
-        .unwrap();
-    }
-
-    disable_autoconfiguration(&ifname);
-
-    let mut old_addresses = list_existing_addresses(&mut sock, ifindex);
+/// Reads addresses (as per [`parse_address_line()`] from stdin, takes the interface down for an
+/// empty set, up for a non-empty set, and (unless the set is empty), adds or removes addresses to
+/// the interface to match the set.
+fn update_addresses_from_stdin(
+    sock: &mut netlink_socket2::NetlinkSocket,
+    ifname: &str,
+    ifindex: std::ffi::c_uint,
+) {
+    let mut old_addresses = list_existing_addresses(sock, ifindex);
 
     println!(
         "Listening for addresses; old addresses ({old_addresses:?}) will be removed once the first set of addresses arrives."
     );
 
     for line in std::io::stdin().lines() {
-        let line = line.unwrap();
-        let addresses: HashSet<Ipv6Net> = line
-            .split(' ')
-            .filter_map(|a| {
-                if a.is_empty() {
-                    None
-                } else {
-                    Some(a.parse().expect("Addresses must be addresses with prefix"))
-                }
-            })
-            .collect();
+        let addresses = parse_address_line(&line.unwrap());
 
         // Let's not remove addresses when the link goes down, but keep them around, in case that
         // helps with any resumption.
@@ -241,4 +239,33 @@ fn main() {
 
         old_addresses = addresses;
     }
+}
+
+fn main() {
+    let ifname = interface_from_argument();
+
+    let ifindex = ip_route::utils::get_ifindex_str(&ifname);
+
+    if ifindex == 0 {
+        eprintln!("Name {ifname:?} is not recognized as a network interface");
+        std::process::exit(2);
+    }
+
+    let mut sock = netlink_socket2::NetlinkSocket::new();
+
+    if should_raise_caps() {
+        // We elevate our capabilities -- but that means we need to take even more care about our
+        // contracts.
+        verify_ownership(&mut sock, &ifname);
+        caps::raise(
+            None,
+            caps::CapSet::Effective,
+            caps::Capability::CAP_NET_ADMIN,
+        )
+        .unwrap();
+    }
+
+    disable_autoconfiguration(&ifname);
+
+    update_addresses_from_stdin(&mut sock, &ifname, ifindex);
 }
