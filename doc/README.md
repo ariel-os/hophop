@@ -13,11 +13,14 @@ hophop: Documentation index
 
   - [Supported hardware](hardware.md)
   - [Finding the right firmware](dect-firmware.md)
+  - [Running a star network](star.md)
+  - running individual examples and applications (which are documented in their respective README files)
 
 * Documentation about surrounding topics:
 
   - [External relevant documents](external.md) mostly talks about ETSI standards
   - The [Glossary](glossary.md) explains terms from there as well as some terms used here.
+  - A more detailed explanation of what our [bridge](bridge.md) mode does.
 
 * More short-lived or obsolete documents:
 

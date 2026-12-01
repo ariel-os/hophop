@@ -58,3 +58,11 @@ Running the application
 
   Using the `edit` command,
   you can alter the channel and network ID.
+
+Caveats
+-------
+
+* When sniffing exchanges between associated nodes,
+  beware that RDs adjust their TX power based on the link quality
+  to the point where the transmission is just receivable by the intended recipient.
+  Consequently, the sniffer needs to be positioned such that it will receive a stronger signal strength than all other recipients.
