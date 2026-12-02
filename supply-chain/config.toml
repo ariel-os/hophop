@@ -70,6 +70,10 @@ criteria = "safe-to-deploy"
 version = "0.10.4"
 criteria = "safe-to-deploy"
 
+[[exemptions.caps]]
+version = "0.5.6"
+criteria = "safe-to-deploy"
+
 [[exemptions.cargo-manifest]]
 version = "0.20.0"
 criteria = "safe-to-deploy"
@@ -92,10 +96,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.clang-sys]]
 version = "1.9.1"
-criteria = "safe-to-deploy"
-
-[[exemptions.coap-handler-implementations]]
-version = "0.6.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.coap-message]]
@@ -266,6 +266,22 @@ criteria = "safe-to-deploy"
 version = "2.14.2"
 criteria = "safe-to-deploy"
 
+[[exemptions.ip-route]]
+version = "0.3.5"
+criteria = "safe-to-deploy"
+
+[[exemptions.ip-route-proc-macro]]
+version = "0.3.5"
+criteria = "safe-to-deploy"
+
+[[exemptions.ip-route-syntax]]
+version = "0.3.5"
+criteria = "safe-to-deploy"
+
+[[exemptions.ipnet]]
+version = "2.12.3"
+criteria = "safe-to-deploy"
+
 [[exemptions.itertools]]
 version = "0.13.0"
 criteria = "safe-to-deploy"
@@ -320,6 +336,14 @@ criteria = "safe-to-deploy"
 
 [[exemptions.minimal-lexical]]
 version = "0.2.1"
+criteria = "safe-to-deploy"
+
+[[exemptions.netlink-bindings]]
+version = "0.3.5"
+criteria = "safe-to-deploy"
+
+[[exemptions.netlink-socket2]]
+version = "0.3.5"
 criteria = "safe-to-deploy"
 
 [[exemptions.nrf-modem]]
@@ -436,6 +460,10 @@ criteria = "safe-to-deploy"
 
 [[exemptions.static_cell]]
 version = "2.1.1@git:9486b88cf9da60cca14f41a8904a04d0bff1afa0"
+criteria = "safe-to-deploy"
+
+[[exemptions.strip-async]]
+version = "1.0.0"
 criteria = "safe-to-deploy"
 
 [[exemptions.syn]]
