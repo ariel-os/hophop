@@ -88,7 +88,8 @@ laze: project root: …
   Programming ⠦  42% [#########-----------]
 …
 [INFO ] Running cluster.
-[INFO ] Please set this IPv6 address on the host: fe80:0000:0000:0000:0123:abcd:0123:abcd/64
+[INFO ] Please set this IPv6 address on the host:
+[INFO ] - fe80:0000:0000:0000:0123:abcd:0123:abcd/64
 [INFO ] CoAP server identity: {8:{1:{1:2,2:'',-1:1,-2:h'a7d5c6705a6f215325384e6759ab498687e656fd29ace0be3bb57134094fd8d1'}}}
 ```
 
@@ -320,7 +321,8 @@ laze: project root: …
 [INFO ] CoAP server identity: {8:{1:{1:2, 2:h'', -1:1, -2:h'2f4a490581abf81a074ffda6fa17b1b6c85535f344aebe23f2b205198d5a8219'}}}
 …
 [INFO ] Learned about association: Some(Association { … })
-[INFO ] Please set this IPv6 address on the host: fe80:0000:0000:0000:0123:abcd:0246:8246/64
+[INFO ] Please set this IPv6 address on the host:
+[INFO ] - fe80:0000:0000:0000:0123:abcd:0246:8246/64
 ```
 
 Following the instructions of the debug output,
