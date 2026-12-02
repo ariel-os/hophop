@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: Copyright Christian Amsüss <chrysn@fsfe.org>, Silano Systems
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //! Helper program to configure IP addresses and other network interface details on a PC that has
 //! bridged access to a hophop network.
 //!
