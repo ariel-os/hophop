@@ -273,12 +273,14 @@ fn main() {
         // We elevate our capabilities -- but that means we need to take even more care about our
         // contracts.
         verify_ownership(&mut sock, &ifname);
+        println!("Verified that the interface is under the user's controll.");
         caps::raise(
             None,
             caps::CapSet::Effective,
             caps::Capability::CAP_NET_ADMIN,
         )
         .unwrap();
+        println!("Elevated effective capabilities to include CAP_NET_ADMIN.");
 
         sock = netlink_socket2::NetlinkSocket::new();
     }
