@@ -205,12 +205,13 @@ fn update_addresses_from_stdin(
     );
 
     for line in std::io::stdin().lines() {
-        let addresses = parse_address_line(&line.unwrap());
+        let addresses = parse_address_line(&line.expect("Failed to decode line from stdin"));
 
         // Let's not remove addresses when the link goes down, but keep them around, in case that
         // helps with any resumption.
         if addresses.is_empty() {
-            ip_route::ip!(sock, "ip link set dev {&ifname} down").unwrap();
+            ip_route::ip!(sock, "ip link set dev {&ifname} down")
+                .expect("Failed to set link to down");
             continue;
         }
 
@@ -238,15 +239,17 @@ fn update_addresses_from_stdin(
             sock.request(&req).unwrap().recv_ack().unwrap()
             */
             let remove_me_any: IpNet = (*remove_me).into();
-            ip_route::ip!(sock, "ip addr -6 del {remove_me_any} dev {&ifname}").unwrap();
+            ip_route::ip!(sock, "ip addr -6 del {remove_me_any} dev {&ifname}")
+                .expect("Failed to remove IP address");
         }
 
         for add_me in addresses.difference(&old_addresses) {
             let add_me_any: IpNet = (*add_me).into();
-            ip_route::ip!(sock, "ip addr -6 add {add_me_any} dev {&ifname}").unwrap();
+            ip_route::ip!(sock, "ip addr -6 add {add_me_any} dev {&ifname}")
+                .expect("Failed to add IP address");
         }
 
-        ip_route::ip!(sock, "ip link set dev {&ifname} up").unwrap();
+        ip_route::ip!(sock, "ip link set dev {&ifname} up").expect("Failed to set link to up");
 
         old_addresses = addresses;
     }
