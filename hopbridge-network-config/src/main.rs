@@ -279,6 +279,8 @@ fn main() {
             caps::Capability::CAP_NET_ADMIN,
         )
         .unwrap();
+
+        sock = netlink_socket2::NetlinkSocket::new();
     }
 
     disable_autoconfiguration(&ifname);
