@@ -105,10 +105,8 @@ async fn main() {
         .unwrap();
     info!("Running cluster.");
 
-    info!(
-        "Please set this IPv6 address on the host: {}/64",
-        our_network.address_of(our_long_id, our_long_id)
-    );
+    info!("Please set this IPv6 address on the host:");
+    info!("- {}/64", our_network.address_of(our_long_id, our_long_id));
 
     ariel_os::asynch::spawner().spawn(coap_task(&ASSOCIATIONS).unwrap());
 

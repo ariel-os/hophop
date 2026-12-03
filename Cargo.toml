@@ -5,6 +5,7 @@
 resolver = "3"
 members = [
     "hophop",
+    "hopbridge-network-config",
     "nrfxlib-sys-pretty",
     "nrfxlib-sys-pretty/nrfxlib-sys-pretty-gen",
     "ts-103-636-numbers",

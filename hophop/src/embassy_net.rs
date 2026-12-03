@@ -118,22 +118,37 @@ impl<'a> crate::runner::MacController for &'a Ni6wNetworkController {
         info!("Learned about association: {}", assoc);
 
         let state_runner = self.state_runner.borrow_mut();
-        if let Some(assoc) = assoc {
-            self.association.set(Some(assoc));
-            state_runner.set_link_state(LinkState::Up);
+        self.association.set(assoc);
 
-            let address = assoc.local_ipv6_address(self.config.get().rd_id);
-            info!("Setting IPv6 address: {}", address);
+        let mut addresses = assoc
+            .as_ref()
+            .map(|a| a.local_ipv6_config(self.config.get().rd_id));
+
+        if let Some(address) = addresses.as_mut().and_then(|a| a.next()) {
+            info!(
+                "Setting IPv6 address: {}/{}",
+                address.addr(),
+                address.prefix_len()
+            );
 
             use ::embassy_net::*;
             self.stack.set_config_v6(ConfigV6::Static(StaticConfigV6 {
-                address: Ipv6Cidr::new(address, 64),
+                address: Ipv6Cidr::new(address.addr(), address.prefix_len()),
                 dns_servers: [].into(),
                 gateway: None,
             }));
+
+            state_runner.set_link_state(LinkState::Up);
         } else {
-            self.association.set(None);
             state_runner.set_link_state(LinkState::Down);
+        }
+
+        if let Some(second) = addresses.as_mut().and_then(|a| a.next()) {
+            // See https://github.com/embassy-rs/embassy/pull/5001 for a potential fix
+            warn!(
+                "DECT configuration provides more addresses, ignoring {} and possibly others",
+                second.addr()
+            );
         }
     }
 

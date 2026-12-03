@@ -115,8 +115,9 @@ pub struct Association {
 }
 
 impl Association {
-    pub fn local_ipv6_address(&self, local_rd_id: LongRdId) -> core::net::Ipv6Addr {
-        self.ipv6_config.address_of(self.parent, local_rd_id)
+    pub fn local_ipv6_config(&self, local_rd_id: LongRdId) -> impl Iterator<Item = ipnet::Ipv6Net> {
+        [ipnet::Ipv6Net::new(self.ipv6_config.address_of(self.parent, local_rd_id), 64).unwrap()]
+            .into_iter()
     }
 }
 

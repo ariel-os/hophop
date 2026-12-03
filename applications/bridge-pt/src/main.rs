@@ -128,8 +128,11 @@ impl<'a> hophop::runner::MacController for &'a DirectToSlipmuxController {
         if let Some(assoc) = assoc {
             self.association.set(Some(assoc));
 
-            let address = assoc.local_ipv6_address(self.config.get().rd_id);
-            info!("Please set this IPv6 address on the host: {}/64", address);
+            let addresses = assoc.local_ipv6_config(self.config.get().rd_id);
+            info!("Please set this IPv6 addresses on the host:");
+            for a in addresses {
+                info!("- {}/{}", a.addr(), a.prefix_len());
+            }
         } else {
             self.association.set(None);
         }
@@ -149,7 +152,12 @@ impl<'a> hophop::runner::MacController for &'a DirectToSlipmuxController {
                 if let Some(src_addr) = src_addr
                     && let Some(assoc) = self.association.get()
                 {
-                    if src_addr != assoc.local_ipv6_address(self.config.get().rd_id) {
+                    if !assoc
+                        .local_ipv6_config(self.config.get().rd_id)
+                        // Really only comparing the address, not the subnet -- it's about checking
+                        // return "routability"
+                        .any(|a| a.addr() == src_addr)
+                    {
                         warn!(
                             "Packet from slipmux with source address {} might not be recognized.",
                             src_addr
