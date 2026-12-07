@@ -45,7 +45,7 @@ dependencies = [
  "ariel-os-utils",
  "document-features",
  "linkme",
- "static_cell 2.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "static_cell",
 ]
 
 [[package]]
@@ -116,7 +116,7 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "linkme",
  "portable-atomic",
- "static_cell 2.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "static_cell",
 ]
 
 [[package]]
@@ -151,7 +151,7 @@ dependencies = [
  "esp-sync",
  "paste",
  "portable-atomic",
- "static_cell 2.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "static_cell",
 ]
 
 [[package]]
@@ -227,7 +227,7 @@ dependencies = [
  "embedded-hal-async",
  "paste",
  "portable-atomic",
- "static_cell 2.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "static_cell",
 ]
 
 [[package]]
@@ -295,7 +295,7 @@ dependencies = [
  "embedded-hal-async",
  "paste",
  "portable-atomic",
- "static_cell 2.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "static_cell",
  "stm32-metapac",
 ]
 
@@ -2120,7 +2120,8 @@ dependencies = [
  "nrf-modem",
  "nrfxlib-sys",
  "nrfxlib-sys-pretty",
- "static_cell 2.1.1 (git+https://github.com/bugadani/static-cell?branch=shared)",
+ "once_cell_no_std",
+ "static_cell",
  "ts-103-636-numbers",
  "ts-103-636-utils",
 ]
@@ -2686,6 +2687,12 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+
+[[package]]
+name = "once_cell_no_std"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88d9de24aa391d97829980d784b3f9459f1774aab47790a469aed9e6b5ffbbb3"
 
 [[package]]
 name = "optfield"
@@ -3398,14 +3405,6 @@ name = "static_cell"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0530892bb4fa575ee0da4b86f86c667132a94b74bb72160f58ee5a4afec74c23"
-dependencies = [
- "portable-atomic",
-]
-
-[[package]]
-name = "static_cell"
-version = "2.1.1"
-source = "git+https://github.com/bugadani/static-cell?branch=shared#9486b88cf9da60cca14f41a8904a04d0bff1afa0"
 dependencies = [
  "portable-atomic",
 ]

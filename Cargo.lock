@@ -696,6 +696,7 @@ dependencies = [
  "nrf-modem",
  "nrfxlib-sys",
  "nrfxlib-sys-pretty",
+ "once_cell_no_std",
  "static_cell",
  "ts-103-636-numbers",
  "ts-103-636-utils",
@@ -957,6 +958,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "once_cell_no_std"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88d9de24aa391d97829980d784b3f9459f1774aab47790a469aed9e6b5ffbbb3"
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1189,7 +1196,8 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 [[package]]
 name = "static_cell"
 version = "2.1.1"
-source = "git+https://github.com/bugadani/static-cell?branch=shared#9486b88cf9da60cca14f41a8904a04d0bff1afa0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0530892bb4fa575ee0da4b86f86c667132a94b74bb72160f58ee5a4afec74c23"
 dependencies = [
  "portable-atomic",
 ]
