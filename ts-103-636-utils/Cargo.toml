@@ -4,7 +4,7 @@
 name = "ts-103-636-utils"
 description = "Protocol decoding and encoding utilities for ETSI TS 103-636 'DECT-2020 New Radio (NR)'"
 documentation = "https://docs.rs/ts-103-636-utils/"
-version = "0.0.1"
+version = "0.0.2"
 
 categories.workspace = true
 edition.workspace = true
