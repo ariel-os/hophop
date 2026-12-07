@@ -1,6 +1,10 @@
 
 # cargo-vet imports lock
 
+[[unpublished.hophop]]
+version = "0.1.0"
+audited_as = "0.0.1"
+
 [[unpublished.ts-103-636-numbers]]
 version = "0.0.2"
 audited_as = "0.0.1"
