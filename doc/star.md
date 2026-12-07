@@ -31,6 +31,18 @@ but is likely usable in a similar way on MacOS[^1].
 
 [^1]: If the example works for you there, especially if you need to make slight modifications, please open an [issue](https://github.com/ariel-os/hophop/issues) or [PR](https://github.com/ariel-os/hophop/pulls) describing what works or what changes were required.
 
+Caveats
+-------
+
+* The current setup is tuned for functionality, understandability and maintainability,
+  not yet for performance.
+  In particular, it does not exercise any of bandwidths, latency and power budget to anywhere near its limit.
+* None of the applications currently utilize persistent configuration storage,
+  but start with a default configuration and take updates at runtime.
+  (Worse yet, the `bridge-ft` application is configured with completely static configuration; this will be changed with the next updates).
+* Setting up IP addresses involves manual steps to make actual use of the bridge mode mentioned above.
+  Further automation, as well as routed modes (for cases when the bridge mode is not needed) are being worked on.
+
 Basic setup
 -----------
 
