@@ -25,9 +25,6 @@ audit-as-crates-io = true
 [policy.nrfxlib-sys-pretty]
 audit-as-crates-io = true
 
-[policy.static_cell]
-audit-as-crates-io = true
-
 [policy.ts-103-636-numbers]
 audit-as-crates-io = true
 
@@ -92,10 +89,6 @@ criteria = "safe-to-deploy"
 
 [[exemptions.clang-sys]]
 version = "1.9.1"
-criteria = "safe-to-deploy"
-
-[[exemptions.coap-handler-implementations]]
-version = "0.6.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.coap-message]]
@@ -350,6 +343,10 @@ criteria = "safe-to-deploy"
 version = "1.21.4"
 criteria = "safe-to-deploy"
 
+[[exemptions.once_cell_no_std]]
+version = "0.2.1"
+criteria = "safe-to-deploy"
+
 [[exemptions.pin-project-lite]]
 version = "0.2.17"
 criteria = "safe-to-deploy"
@@ -435,7 +432,7 @@ version = "1.2.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.static_cell]]
-version = "2.1.1@git:9486b88cf9da60cca14f41a8904a04d0bff1afa0"
+version = "2.1.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.syn]]

@@ -71,6 +71,6 @@ pub(crate) static DLC_TX_OPENLOOP: core::sync::atomic::AtomicU32 =
     core::sync::atomic::AtomicU32::new(0);
 
 /// Association event aggregation for FTs.
-pub(crate) static ASSOCIATION_STATUS: static_cell::SharedStaticCell<
+pub(crate) static ASSOCIATION_STATUS: once_cell_no_std::OnceCell<
     &'static dyn crate::peers::PeerStatus,
-> = static_cell::SharedStaticCell::new();
+> = once_cell_no_std::OnceCell::new();

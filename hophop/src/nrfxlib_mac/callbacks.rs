@@ -404,7 +404,7 @@ unsafe extern "C" fn association_ntf(params: *mut dect_mac::association_ntf_cb_p
     // SAFETY: implied by C ABI
     debug_ies(unsafe { core::slice::from_raw_parts(ies, number_of_ies as _) });
 
-    let association_status = *ASSOCIATION_STATUS.get();
+    let association_status = *ASSOCIATION_STATUS.get().unwrap();
     association_status.associated(long_rd_id);
 }
 unsafe extern "C" fn association_release_ntf(
@@ -425,7 +425,7 @@ unsafe extern "C" fn association_release_ntf(
         release_cause: super::Release::PeerRelease(release_cause),
     });
 
-    let association_status = *ASSOCIATION_STATUS.get();
+    let association_status = *ASSOCIATION_STATUS.get().unwrap();
     association_status.removed(long_rd_id);
 }
 unsafe extern "C" fn cluster_ch_load_change_ntf(
@@ -459,7 +459,7 @@ unsafe extern "C" fn neighbor_inactivity_ntf(
         return;
     };
 
-    let association_status = *ASSOCIATION_STATUS.get();
+    let association_status = *ASSOCIATION_STATUS.get().unwrap();
     association_status.removed(long_rd_id);
 
     // This will be tricky to use: We only see the long RD ID. If the device reboots and keeps the

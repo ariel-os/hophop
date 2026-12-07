@@ -78,7 +78,9 @@ impl DectMac {
         association_receiver: &'static dyn super::peers::PeerStatus,
     ) -> (Self, DlcTx, DlcRx) {
         // nRF9151 has a global driver, so we can do this statically
-        shared_queues::ASSOCIATION_STATUS.init(association_receiver);
+        shared_queues::ASSOCIATION_STATUS
+            .set(association_receiver)
+            .unwrap();
 
         // SAFETY: used as per C API (and it'd even check for NULLs here and inside)
         unsafe { dect_mac::callback_set(&callbacks::OP_CALLBACKS, &callbacks::MAC_NTF_CALLBACKS) }
