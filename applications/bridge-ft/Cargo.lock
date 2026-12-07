@@ -2713,7 +2713,6 @@ dependencies = [
  "nrf-modem",
  "nrfxlib-sys",
  "nrfxlib-sys-pretty",
- "slipmux",
  "static_cell",
  "ts-103-636-numbers",
  "ts-103-636-utils",
@@ -4219,12 +4218,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serial-line-ip"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08a0b86bcdab6b15029ff7e37ae8acdadbf5d48e070ec5a067aa5c31e306f958"
-
-[[package]]
 name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4310,15 +4303,6 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
-
-[[package]]
-name = "slipmux"
-version = "0.4.1"
-source = "git+https://github.com/chrysn-pull-requests/slipmux?branch=general-owned-latest-frame#bd556ac77d057a269aee9c5ef477198f02382438"
-dependencies = [
- "embedded-io 0.7.1",
- "serial-line-ip",
-]
 
 [[package]]
 name = "smallvec"

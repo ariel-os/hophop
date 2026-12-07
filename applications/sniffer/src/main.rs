@@ -5,7 +5,7 @@
 #![no_std]
 #![no_main]
 
-use ariel_os::log::{info, warn};
+use ariel_os::log::*;
 
 use ts_103_636_utils::identifiers::{AbsoluteChannel, NetworkId32};
 
@@ -75,11 +75,11 @@ async fn sniff(mut dect: hophop::nrfxlib_phy::DectPhy, config: &ConfigStore) {
         dect.rssi_bulk(
             &channels,
             current_config.network_id,
-            async |event| {
+            async |_event| {
                 // FIXME: We'll want to have this at some point, but right now, it's using too much
                 // of the 115200 default UART link.
                 #[cfg(false)]
-                if let Some(event) = event {
+                if let Some(event) = _event {
                     // we don't block for this, making RSSI reports kind of lower priority
                     if let Some(buffer) = SLIPMUX2IP.try_take() {
                         buffer.extend_from_slice(&[0x60, 0x00, 0x00]);
@@ -91,7 +91,7 @@ async fn sniff(mut dect: hophop::nrfxlib_phy::DectPhy, config: &ConfigStore) {
             },
             async |receive| match receive {
                 Ok(recv) => send(recv.pcc(), recv.pdc().unwrap_or(&[])).await,
-                Err(pcc_error) => warn!("Can not express PCC error for Wireshark"),
+                Err(_pcc_error) => warn!("Can not express PCC error for Wireshark"),
             },
         )
         .await

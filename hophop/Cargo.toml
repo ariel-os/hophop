@@ -5,6 +5,7 @@ name = "hophop"
 description = "Exploring DECT-2020 NR+"
 version = "0.0.1"
 readme = "../README.md"
+website = "https://hophop.org/"
 
 categories.workspace = true
 edition.workspace = true
