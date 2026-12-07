@@ -3,7 +3,7 @@
 [package]
 name = "hophop"
 description = "Exploring DECT-2020 NR+"
-version = "0.0.1"
+version = "0.1.0"
 readme = "../README.md"
 homepage = "https://hophop.org/"
 
@@ -20,9 +20,9 @@ embassy-sync = { version = "0.7.2", features = ["defmt"] }
 defmt = "1"
 
 nrf-modem = { version = "*", features = ["dect", "nrf9151", "defmt"] }
-ts-103-636-numbers = { path = "../ts-103-636-numbers/", features = ["defmt"] }
+ts-103-636-numbers = { version  = "0.0.2", path = "../ts-103-636-numbers/", features = ["defmt"] }
 # minicbor feature could be dependent on our minicbor once we make that conditional
-ts-103-636-utils = { path = "../ts-103-636-utils/", features = ["defmt", "minicbor"] }
+ts-103-636-utils = { version  = "0.0.2", path = "../ts-103-636-utils/", features = ["defmt", "minicbor"] }
 static_cell = "2.1.1"
 itertools = { version = "0.14.0", default-features = false }
 embassy-futures = "0.1.2"
@@ -41,7 +41,7 @@ embassy-net = { version = "0.9.1", features = ["medium-ip", "proto-ipv6", "udp"]
 # dependency here any more. (Then we can also properly introduce features for
 # this rather than just always pulling in everything).
 nrfxlib-sys = { version = "*", features = ["dect-mac"] }
-nrfxlib-sys-pretty.path = "../nrfxlib-sys-pretty/"
+nrfxlib-sys-pretty = { version = "0.1.0", path = "../nrfxlib-sys-pretty/" }
 
 # FIXME: Could eventually be conditional, but right now adding features just
 # makes this hard to check.
