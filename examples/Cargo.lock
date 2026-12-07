@@ -2101,7 +2101,7 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "hophop"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "coap-handler",
  "coap-handler-implementations",
@@ -3710,14 +3710,14 @@ dependencies = [
 
 [[package]]
 name = "ts-103-636-numbers"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "defmt",
 ]
 
 [[package]]
 name = "ts-103-636-utils"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "defmt",
  "embedded-io 0.7.1",
