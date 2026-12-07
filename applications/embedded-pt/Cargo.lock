@@ -3720,7 +3720,7 @@ dependencies = [
 
 [[package]]
 name = "ts-103-636-utils"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "defmt",
  "embedded-io 0.7.1",
